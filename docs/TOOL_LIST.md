@@ -1,6 +1,6 @@
 # 工具清单
 
-本文件由 `XMF.exe --dump-tools` 生成，共 **251** 个工具（可运行 **251**）。
+本文件由 `XMF.exe --dump-tools` 生成，共 **259** 个工具（可运行 **259**）。
 
 
 ## 固件 & 镜像（image）· 55 个
@@ -96,10 +96,18 @@
 | `qcom.sahara.handshake` | Sahara 握手 | 是 |
 | `qcom.sahara.upload` | Sahara 上传 programmer | 是 |
 
-## 联发科底层（mtk）· 16 个
+## 联发科底层（mtk）· 24 个
 
 | ID | 名称 | 可运行 |
 | --- | --- | --- |
+| `mtk.client.status` | MTK Client 环境检查 | 是 |
+| `mtk.client.printgpt` | MTK Client 读取分区表 | 是 |
+| `mtk.client.backup` | MTK Client 备份全部 | 是 |
+| `mtk.client.read` | MTK Client 读取分区 | 是 |
+| `mtk.client.write` | MTK Client 写入分区 | 是 |
+| `mtk.client.write_all` | MTK Client 整目录刷写 | 是 |
+| `mtk.client.erase` | MTK Client 擦除分区 | 是 |
+| `mtk.client.dumppreloader` | MTK Client Dump Preloader | 是 |
 | `mtk.brom.handshake` | BROM 握手 | 是 |
 | `mtk.brom.read32` | BROM 读取 32 位 | 是 |
 | `mtk.da.load` | 加载 DA1 / DA2 | 是 |

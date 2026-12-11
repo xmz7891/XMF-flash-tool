@@ -1,6 +1,6 @@
 # Maintainer: XMF Flash Tool contributors
 pkgname=xmf-flash-tool
-pkgver=0.6.0
+pkgver=0.7.0
 pkgrel=1
 pkgdesc='Android firmware and device maintenance toolbox'
 arch=('x86_64')

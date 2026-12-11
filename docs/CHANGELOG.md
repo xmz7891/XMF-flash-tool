@@ -1,3 +1,12 @@
+## v0.7.0
+
+- 新增 MTK Client 深刷工作台：BROM / DA、无需 scatter、直接读取 GPT / PMT
+- 内置 MTKClient 源码与 Windows Python 依赖，支持全量备份、单分区读写擦除、整目录刷入
+- 支持指定 Preloader / DA Loader，覆盖 V6 等新芯片
+- SP Flash 保留为 scatter 旧流程兼容入口
+- 新增 8 个 `mtk.client.*` 工具
+- 工具总数 259
+
 ## v0.6.0
 
 - 新增实验性 Linux / libusb USB 后端（枚举、bulk 读写、control transfer）

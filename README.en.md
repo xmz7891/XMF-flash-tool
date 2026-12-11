@@ -4,12 +4,12 @@
 
 [简体中文](README.md) · English
 
-**A desktop flashing toolbox · Windows stable / Linux experimental · 251 tools · 6 chipset platforms**
+**A desktop flashing toolbox · Windows stable / Linux experimental · 259 tools · 6 chipset platforms**
 
 Qualcomm 9008 / MediaTek / Unisoc / Rockchip / Allwinner / Amlogic  
 Fastboot · Recovery · EDL · Root · Image tooling · Firmware resources
 
-[![Release](https://img.shields.io/badge/release-v0.6.0-e8a33d?style=flat-square)](https://github.com/xmz7891/XMF-flash-tool/releases/latest)
+[![Release](https://img.shields.io/badge/release-v0.7.0-e8a33d?style=flat-square)](https://github.com/xmz7891/XMF-flash-tool/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20x64%20%7C%20Linux%20experimental-4a443b?style=flat-square)]()
 [![Qt](https://img.shields.io/badge/Qt-6.8.3-41cd52?style=flat-square)](https://www.qt.io/)
 [![C++](https://img.shields.io/badge/C%2B%2B-20-00599c?style=flat-square)]()
@@ -26,7 +26,7 @@ Fastboot · Recovery · EDL · Root · Image tooling · Firmware resources
 
 ---
 
-## What's new in 0.6.0
+## What's new in 0.7.0
 
 - Fixed the **Allwinner A133 FEL handshake**: `AWUSBFEX` was mistaken for a 13-byte `AWUS` ACK and discarded
 - FEL_VERSION now follows the sunxi-tools transaction order and consumes the trailing ACK/status
@@ -42,7 +42,7 @@ See [docs/CHANGELOG.md](docs/CHANGELOG.md) for details.
 | Platform | Mode | Capabilities |
 | --- | --- | --- |
 | Qualcomm | 9008 / EDL | Sahara, Firehose, auto storage detection, GPT, backup/restore, qedl bootstrap |
-| MediaTek | BROM / DA | BROM handshake, DA1/DA2, scatter, read/write/backup |
+| MediaTek | BROM / DA | MTK Client (BROM/DA, no scatter, GPT/PMT) plus SP Flash compatibility |
 | Unisoc | U2S / FDL | FDL1/FDL2, PAC, partition read/write |
 | Rockchip | MaskROM / Loader | RockUSB, RKFW/RKAF, partition read/write |
 | Allwinner | FEL | FEL handshake, memory read/write/exec, A133 fix |
@@ -58,6 +58,14 @@ See [docs/CHANGELOG.md](docs/CHANGELOG.md) for details.
 - GPT table, LUN, backup / restore / read / write / erase / verify
 - Loader library: vendor → series → model, with storage type and authorization
 - Local `.mbn / .elf / .bin / .devprg` loaders are also supported
+
+### MTK Client deep flash
+
+- External MTKClient backend for BROM / DA, no scatter required
+- Reads GPT / PMT directly from the device; suited to newer MediaTek chips
+- Full backup, single-partition read/write/erase, whole-folder flash
+- Optional Preloader / DA loader for V6 and other manual-DA platforms
+- Requires Python 3.9+, UsbDk and the MTK serial driver; the full package bundles MTKClient and its Python dependencies
 
 ### Android tools
 
@@ -111,8 +119,8 @@ From [Releases](https://github.com/xmz7891/XMF-flash-tool/releases/latest):
 
 | File | Description |
 | --- | --- |
-| `XMF-Flash-Tool-Setup-0.6.0.exe` | Installer, per-user install |
-| `XMF-Flash-Tool-v0.6.0-full.zip` | Portable full build with drivers, adb/fastboot, vendor tools and packets |
+| `XMF-Flash-Tool-Setup-0.7.0.exe` | Installer, per-user install |
+| `XMF-Flash-Tool-v0.7.0-full.zip` | Portable full build with drivers, adb/fastboot, vendor tools and packets |
 
 > Use the **full** package if you need the 9008 loader library, vendor tools or drivers.  
 > The installer and application follow the Windows UI language (Chinese / English); the UI language can also be changed in Settings.  
@@ -221,13 +229,13 @@ XMF.exe [options]
 
 ## Tool categories
 
-251 tools total:
+259 tools total:
 
 | Category | Count | Category | Count |
 | --- | ---: | --- | ---: |
 | Firmware & images | 55 | ADB / Fastboot | 39 |
 | Firmware resources | 30 | Qualcomm 9008 | 28 |
-| MediaTek | 16 | Rockchip | 16 |
+| MediaTek | 24 | Rockchip | 16 |
 | Allwinner | 14 | Bootloader | 11 |
 | Batch / automation | 9 | Unisoc | 9 |
 | Account / wipe | 9 | Root / KSU / Magisk | 7 |
@@ -248,7 +256,7 @@ Not yet verified on hardware:
 - OPLUS full / after-sales package flashing
 - TWRP partition read/write
 - Amlogic USB Burning
-- Allwinner A133 after the 0.6.0 fix
+- Allwinner A133 after the 0.7.0 fix
 
 ## Safety
 

@@ -149,6 +149,7 @@ Window {
     function openModePage(modeId) {
         switch (modeId) {
         case "miflash": pushPage(miflashComp, {}, "miflash"); break
+        case "mtkclient": pushPage(mtkclientComp, {}, "mtkclient"); break
         case "spflash": pushPage(spflashComp, {}, "spflash"); break
         case "spdflash": pushPage(spdflashComp, {}, "spdflash"); break
         case "rkdevtool": pushPage(rkdevtoolComp, {}, "rkdevtool"); break
@@ -210,6 +211,7 @@ Window {
         case "settings": return "设置"
         case "cmd-console": return "命令控制台"
         case "miflash": return "MiFlash 工作台"
+        case "mtkclient": return "MTK Client 工作台"
         case "spflash": return "SP Flash 工作台"
         case "spdflash": return "SPD Flash 工作台"
         case "rkdevtool": return "RKDevTool 工作台"
@@ -377,7 +379,8 @@ Window {
                     AppMenuItem { text: App.translate("Recovery 卡刷", App.language); onTriggered: win.openFlashMode("recovery:qcom") }
                     AppMenuItem { text: "Qualcomm 9008 (EDL)"; onTriggered: win.openFlashMode("qcom-edl") }
                     AppMenuSeparator { }
-                    AppMenuItem { text: "MTK BROM / DA（SP Flash）"; onTriggered: win.openModePage("spflash") }
+                    AppMenuItem { text: "MTK Client（BROM / DA）"; onTriggered: win.openModePage("mtkclient") }
+                    AppMenuItem { text: "SP Flash（scatter 旧流程）"; onTriggered: win.openModePage("spflash") }
                     AppMenuItem { text: "Unisoc U2S / FDL"; onTriggered: win.openModePage("spdflash") }
                     AppMenuItem { text: "Rockchip MaskROM / Loader"; onTriggered: win.openModePage("rkdevtool") }
                     AppMenuItem { text: "Allwinner FEL"; onTriggered: win.openModePage("phoenixsuit") }
@@ -397,7 +400,8 @@ Window {
                     AppMenuItem { text: App.translate("Fastboot 刷写", App.language); onTriggered: win.openFlashMode("fastboot:qcom") }
                     AppMenuItem { text: App.translate("Recovery 卡刷", App.language); onTriggered: win.openFlashMode("recovery:qcom") }
                     AppMenuItem { text: App.translate("Qualcomm 9008 刷写", App.language); onTriggered: win.openFlashMode("qcom-edl") }
-                    AppMenuItem { text: "MTK BROM / SP Flash"; onTriggered: win.openFlashMode("spflash") }
+                    AppMenuItem { text: "MTK Client（BROM / DA）"; onTriggered: win.openModePage("mtkclient") }
+                    AppMenuItem { text: "MTK BROM / SP Flash（旧）"; onTriggered: win.openFlashMode("spflash") }
                     AppMenuItem { text: "Unisoc U2S / FDL"; onTriggered: win.openFlashMode("spdflash") }
                     AppMenuItem { text: "Rockchip MaskROM"; onTriggered: win.openFlashMode("rkdevtool") }
                     AppMenuItem { text: "Allwinner FEL"; onTriggered: win.openFlashMode("phoenixsuit") }
@@ -977,6 +981,7 @@ Window {
     Component { id: settingsComp; SettingsPage {} }
     Component { id: consolePageComp; ConsolePage {} }
     Component { id: miflashComp; MiflashModePage { onBackRequested: win.popToConsole() } }
+    Component { id: mtkclientComp; MtkClientModePage { onBackRequested: win.popToConsole() } }
     Component { id: spflashComp; SpFlashModePage { onBackRequested: win.popToConsole() } }
     Component { id: spdflashComp; SpdFlashModePage { onBackRequested: win.popToConsole() } }
     Component { id: rkdevtoolComp; RkDevToolModePage { onBackRequested: win.popToConsole() } }

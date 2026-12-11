@@ -4,12 +4,12 @@
 
 [English](README.en.md) · 简体中文
 
-**桌面刷机工具箱 · Windows 稳定支持 / Linux 实验性 · 251 个工具 · 6 大芯片平台**
+**桌面刷机工具箱 · Windows 稳定支持 / Linux 实验性 · 259 个工具 · 6 大芯片平台**
 
 高通 9008 / 联发科 / 紫光展锐 / 瑞芯微 / 全志 / 晶晨  
 Fastboot · Recovery · EDL · Root · 镜像处理 · 固件资源
 
-[![Release](https://img.shields.io/badge/release-v0.6.0-e8a33d?style=flat-square)](https://github.com/xmz7891/XMF-flash-tool/releases/latest)
+[![Release](https://img.shields.io/badge/release-v0.7.0-e8a33d?style=flat-square)](https://github.com/xmz7891/XMF-flash-tool/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20x64%20%7C%20Linux%20experimental-4a443b?style=flat-square)]()
 [![Qt](https://img.shields.io/badge/Qt-6.8.3-41cd52?style=flat-square)](https://www.qt.io/)
 [![C++](https://img.shields.io/badge/C%2B%2B-20-00599c?style=flat-square)]()
@@ -26,7 +26,7 @@ Fastboot · Recovery · EDL · Root · 镜像处理 · 固件资源
 
 ---
 
-## 0.6.0 更新
+## 0.7.0 更新
 
 - 修复 **全志 A133 FEL 握手**：`AWUSBFEX` 被误判为 `AWUS` ACK 导致 32B 版本包被丢弃
 - FEL_VERSION 严格按 sunxi-tools 顺序执行，并完整消费 trailing ACK / status
@@ -42,7 +42,7 @@ Fastboot · Recovery · EDL · Root · 镜像处理 · 固件资源
 | 平台 | 模式 | 主要能力 |
 | --- | --- | --- |
 | Qualcomm | 9008 / EDL | Sahara、Firehose、自动存储检测、GPT、备份/恢复、qedl 引导 |
-| MediaTek | BROM / DA | BROM 握手、DA1/DA2、scatter、读写/备份 |
+| MediaTek | BROM / DA | MTK Client（BROM/DA、无需 scatter、GPT/PMT）、SP Flash 兼容 |
 | Unisoc | U2S / FDL | FDL1/FDL2、PAC、分区读写 |
 | Rockchip | MaskROM / Loader | RockUSB、RKFW/RKAF、分区读写 |
 | Allwinner | FEL | FEL 握手、内存读写、执行、A133 修复 |
@@ -58,6 +58,14 @@ Fastboot · Recovery · EDL · Root · 镜像处理 · 固件资源
 - GPT 分区表、LUN、备份 / 恢复 / 读取 / 写入 / 擦除 / 校验
 - 引导库：厂商 → 系列 → 机型，自动填入 Loader、存储类型、授权方案
 - 也支持本地 `.mbn / .elf / .bin / .devprg`
+
+### MTK Client 深刷
+
+- 外部 MTKClient 后端，BROM / DA 流程，不依赖 scatter
+- 直接从设备读取 GPT / PMT，适合新式 MTK 芯片
+- 备份全部、单分区读/写/擦除、整目录刷入
+- 支持指定 Preloader / DA Loader，覆盖 V6 等需要手动 DA 的机型
+- 需要 Python 3.9+、UsbDk 与 MTK 串口驱动；完整包内置 MTKClient 和 Python 依赖
 
 ### 安卓工具
 
@@ -119,8 +127,8 @@ Fastboot · Recovery · EDL · Root · 镜像处理 · 固件资源
 
 | 文件 | 说明 |
 | --- | --- |
-| `XMF-Flash-Tool-Setup-0.6.0.exe` | 安装包，按当前用户安装 |
-| `XMF-Flash-Tool-v0.6.0-full.zip` | 完整便携版，含驱动、adb/fastboot、平台工具、引导包 |
+| `XMF-Flash-Tool-Setup-0.7.0.exe` | 安装包，按当前用户安装 |
+| `XMF-Flash-Tool-v0.7.0-full.zip` | 完整便携版，含驱动、adb/fastboot、平台工具、引导包 |
 
 > 需要 9008 免授权引导库、官方工具和驱动时，请使用 **full** 包。  
 > 安装包与软件界面默认跟随 Windows 显示语言（中文 / English）；软件内也可在设置中手动切换。  
@@ -229,13 +237,13 @@ XMF.exe [options]
 
 ## 工具分类
 
-当前共 **251 个工具**：
+当前共 **259 个工具**：
 
 | 分类 | 数量 | 分类 | 数量 |
 | --- | ---: | --- | ---: |
 | 固件 & 镜像 | 55 | ADB / Fastboot | 39 |
 | 固件资源 | 30 | 高通 9008 | 28 |
-| 联发科底层 | 16 | 瑞芯微 RK | 16 |
+| 联发科底层 | 24 | 瑞芯微 RK | 16 |
 | 全志 A 系列 | 14 | Bootloader | 11 |
 | 批量 / 自动化 | 9 | 紫光展锐 | 9 |
 | 账号锁 / 清除 | 9 | Root / KSU / 面具 | 7 |

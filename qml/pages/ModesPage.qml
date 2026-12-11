@@ -13,6 +13,7 @@ Item {
         { id: "recovery", name: "Recovery 模式", sub: "ADB Sideload 卡刷", detail: "进入 Recovery 后通过 sideload 刷入 OTA/第三方 zip，与 Fastboot 刷分区不同", icon: "rotate-ccw", tag: "RECOVERY" },
         { id: "qcom-edl", name: "Qualcomm 9008", sub: "Sahara + Firehose 深度刷机", detail: "9008 紧急下载模式，需要 Firehose programmer；可读写扇区、救砖，与 Fastboot/Recovery 不同", icon: "cpu", tag: "9008" },
         { id: "miflash", name: "MiFlash 模式", sub: "小米 / 红米 tgz 线刷包", detail: "全部删除、保留用户数据、删除并锁 BL", icon: "smartphone", tag: "MI" },
+        { id: "mtkclient", name: "MTK Client", sub: "BROM / DA · 无需 scatter", detail: "先握手并加载 DA，再从设备读取 GPT/PMT；不依赖 scatter.txt，适合新式 MTK 芯片", icon: "microchip", tag: "MTK" },
         { id: "spflash", name: "SP Flash Tool", sub: "联发科 Scatter 固件", detail: "全部下载、仅刷选定分区、格式化下载、分区回读", icon: "microchip", tag: "MTK" },
         { id: "spdflash", name: "SPD Flash Tool", sub: "紫光展锐 PAC 固件", detail: "PAC 解析、FDL 握手、分区刷写与备份", icon: "layers", tag: "SPRD" },
         { id: "rkdevtool", name: "RKDevTool", sub: "瑞芯微固件与分区镜像", detail: "MaskROM / Loader 设备识别、分区烧录与回读", icon: "box", tag: "RK" },

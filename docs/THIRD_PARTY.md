@@ -54,3 +54,12 @@ XMF Flash Tool 自身代码由本项目维护；随包分发的第三方组件�
 - Source: https://github.com/kira-96/Inno-Setup-Chinese-Simplified-Translation
 - Maintainer: Zhenghan Yang (Kira)
 - Used for the installer's Simplified Chinese UI.
+
+
+## MTKClient
+
+- Directory: `data/thirdparty/mtkclient`
+- Source: https://github.com/bkerler/mtkclient
+- License: GPLv3 (see `data/thirdparty/mtkclient/LICENSE`)
+- Used as an external Python backend for BROM/DA, GPT/PMT and partition read/write.
+- Bundled Python dependencies: pyusb, pycryptodomex, colorama, pyserial, capstone, keystone-engine, unicorn.

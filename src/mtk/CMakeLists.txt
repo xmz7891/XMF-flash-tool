@@ -2,6 +2,7 @@
 # Owner: protocols teammate.
 add_library(gf_mtk STATIC
     MtkRegister.cpp MtkTools.cpp MtkTools.h
+    MtkClient.cpp MtkClient.h
     Brom.cpp Brom.h
     Da.cpp Da.h
     Preloader.cpp Preloader.h

@@ -89,6 +89,7 @@ Amlogic USB Burning backend:
 libusb-win32 (LGPL) - https://github.com/mcuee/libusb-win32
 Zadig / libwdi (LGPL) - https://github.com/pbatard/libwdi
 GeekFlashPacket resource packages are provided by the user.
+MTKClient (GPLv3) - https://github.com/bkerler/mtkclient
 '@
 Set-Content -Path (Join-Path $appDir 'THIRD-PARTY-NOTICES.txt') -Value $licenses -Encoding UTF8
 

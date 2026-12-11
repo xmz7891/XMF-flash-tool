@@ -10,6 +10,7 @@
 
 #include "../app/ToolModules.h"
 #include "Brom.h"
+#include "MtkClient.h"
 #include "Da.h"
 #include "Preloader.h"
 #include "Scatter.h"
@@ -425,6 +426,258 @@ void registerDaTools()
 }
 
 
+
+namespace {
+
+QString optionText(const QVariantMap& options, const QString& key)
+{
+    return options.value(key).toString().trimmed();
+}
+
+QVariantList clientRuntimeFields()
+{
+    return {
+        gf::fields::text(QStringLiteral("python"), QStringLiteral("Python（可选）"), QString(),
+                         QStringLiteral("留空自动查找 python / py"),
+                         QStringLiteral("例如 C:\\Python311\\python.exe"), false),
+        gf::fields::text(QStringLiteral("mtkclient"), QStringLiteral("MTKClient 目录（可选）"),
+                         QString(), QStringLiteral("留空使用 data/thirdparty/mtkclient"),
+                         QStringLiteral("包含 mtk.py 的目录"), false),
+    };
+}
+
+QVariantList clientDeviceFields()
+{
+    return {
+        gf::fields::path(QStringLiteral("preloader"), QStringLiteral("Preloader（可选）"),
+                         QStringLiteral("*.bin"),
+                         QStringLiteral("V6 / 新芯片通常需要"), false),
+        gf::fields::path(QStringLiteral("loader"), QStringLiteral("DA Loader（可选）"),
+                         QStringLiteral("*.bin"),
+                         QStringLiteral("指定 --loader，禁用自动匹配"), false),
+    };
+}
+
+void runClientCommand(TaskContext& ctx, const QVariantMap& options, const QString& command,
+                      const QString& partition, const QString& path, const QString& success)
+{
+    proto::runGuarded(ctx, [&] {
+        const auto env = mtk::client::locate(options);
+        if (!env.valid())
+            throw std::runtime_error(env.error.toStdString());
+        const auto args = mtk::client::commandArgs(command, partition, path, options);
+        mtk::client::run(env, args, ctx);
+        ctx.ok(success);
+    });
+}
+
+void clientStatus(TaskContext& ctx, const QVariantMap& options)
+{
+    proto::runGuarded(ctx, [&] {
+        const auto env = mtk::client::locate(options);
+        if (!env.valid())
+            throw std::runtime_error(env.error.toStdString());
+        ctx.info(QStringLiteral("Python：%1").arg(env.python));
+        ctx.info(QStringLiteral("MTKClient：%1").arg(env.script));
+        mtk::client::run(env, {QStringLiteral("devices")}, ctx);
+        ctx.ok(QStringLiteral("MTKClient 环境检查通过"));
+    });
+}
+
+void clientPrintGpt(TaskContext& ctx, const QVariantMap& options)
+{
+    runClientCommand(ctx, options, QStringLiteral("printgpt"), {}, {},
+                     QStringLiteral("MTKClient 已读取分区表"));
+}
+
+void clientBackup(TaskContext& ctx, const QVariantMap& options)
+{
+    const QString directory = optionText(options, QStringLiteral("directory"));
+    if (directory.isEmpty())
+        throw std::runtime_error("请选择备份目录");
+    runClientCommand(ctx, options, QStringLiteral("backup"), {}, directory,
+                     QStringLiteral("MTKClient 备份完成"));
+}
+
+void clientRead(TaskContext& ctx, const QVariantMap& options)
+{
+    const QString partition = optionText(options, QStringLiteral("partition"));
+    const QString output = optionText(options, QStringLiteral("output"));
+    if (partition.isEmpty() || output.isEmpty())
+        throw std::runtime_error("请填写分区和输出文件");
+    runClientCommand(ctx, options, QStringLiteral("read"), partition, output,
+                     QStringLiteral("MTKClient 读取完成"));
+}
+
+void clientWrite(TaskContext& ctx, const QVariantMap& options)
+{
+    if (!proto::optionBool(options, QStringLiteral("confirm"), false))
+        throw std::runtime_error("写入分区会覆盖数据，请先勾选确认");
+    const QString partition = optionText(options, QStringLiteral("partition"));
+    const QString input = optionText(options, QStringLiteral("input"));
+    if (partition.isEmpty() || input.isEmpty())
+        throw std::runtime_error("请填写分区和镜像文件");
+    runClientCommand(ctx, options, QStringLiteral("write"), partition, input,
+                     QStringLiteral("MTKClient 写入完成"));
+}
+
+void clientWriteAll(TaskContext& ctx, const QVariantMap& options)
+{
+    if (!proto::optionBool(options, QStringLiteral("confirm"), false))
+        throw std::runtime_error("整目录刷写会覆盖数据，请先勾选确认");
+    const QString directory = optionText(options, QStringLiteral("directory"));
+    if (directory.isEmpty())
+        throw std::runtime_error("请选择固件目录");
+    runClientCommand(ctx, options, QStringLiteral("write_all"), {}, directory,
+                     QStringLiteral("MTKClient 整目录刷写完成"));
+}
+
+void clientErase(TaskContext& ctx, const QVariantMap& options)
+{
+    if (!proto::optionBool(options, QStringLiteral("confirm"), false))
+        throw std::runtime_error("擦除分区不可恢复，请先勾选确认");
+    const QString partition = optionText(options, QStringLiteral("partition"));
+    if (partition.isEmpty())
+        throw std::runtime_error("请填写分区名");
+    runClientCommand(ctx, options, QStringLiteral("erase"), partition, {},
+                     QStringLiteral("MTKClient 擦除完成"));
+}
+
+void clientDumpPreloader(TaskContext& ctx, const QVariantMap& options)
+{
+    runClientCommand(ctx, options, QStringLiteral("dumppreloader"), {}, {},
+                     QStringLiteral("MTKClient preloader dump 完成"));
+}
+
+} // namespace
+
+
+void registerClientTools()
+{
+    using namespace gf::fields;
+    {
+        ToolSpec spec;
+        spec.id = QStringLiteral("mtk.client.status");
+        spec.category = QStringLiteral("mtk");
+        spec.group = QStringLiteral("client");
+        spec.name = QStringLiteral("MTK Client 环境检查");
+        spec.desc = QStringLiteral("检查 Python、MTKClient 与依赖，确认可以进入 BROM 流程");
+        spec.icon = QStringLiteral("terminal");
+        spec.keywords = {QStringLiteral("mtkclient"), QStringLiteral("mtk"), QStringLiteral("brom"),
+                         QStringLiteral("python")};
+        spec.fields = clientRuntimeFields();
+        spec.order = 500;
+        addTool(spec, clientStatus);
+    }
+    {
+        ToolSpec spec;
+        spec.id = QStringLiteral("mtk.client.printgpt");
+        spec.category = QStringLiteral("mtk");
+        spec.group = QStringLiteral("client");
+        spec.name = QStringLiteral("MTK Client 读取分区表");
+        spec.desc = QStringLiteral("通过 BROM/DA 直接读取 GPT / PMT，不依赖 scatter");
+        spec.icon = QStringLiteral("list-checks");
+        spec.keywords = {QStringLiteral("mtkclient"), QStringLiteral("gpt"), QStringLiteral("pmt"),
+                         QStringLiteral("分区表")};
+        spec.fields = clientRuntimeFields() + clientDeviceFields();
+        spec.order = 501;
+        addTool(spec, clientPrintGpt);
+    }
+    {
+        ToolSpec spec;
+        spec.id = QStringLiteral("mtk.client.backup");
+        spec.category = QStringLiteral("mtk");
+        spec.group = QStringLiteral("client");
+        spec.name = QStringLiteral("MTK Client 备份全部");
+        spec.desc = QStringLiteral("通过 MTKClient 备份所有可读分区到目录");
+        spec.icon = QStringLiteral("download");
+        spec.keywords = {QStringLiteral("mtkclient"), QStringLiteral("backup"), QStringLiteral("备份")};
+        spec.fields = clientRuntimeFields() + clientDeviceFields() +
+                      QVariantList{dir(QStringLiteral("directory"), QStringLiteral("备份目录"))};
+        spec.order = 502;
+        addTool(spec, clientBackup);
+    }
+    {
+        ToolSpec spec;
+        spec.id = QStringLiteral("mtk.client.read");
+        spec.category = QStringLiteral("mtk");
+        spec.group = QStringLiteral("client");
+        spec.name = QStringLiteral("MTK Client 读取分区");
+        spec.desc = QStringLiteral("读取单个分区为镜像文件");
+        spec.icon = QStringLiteral("download");
+        spec.keywords = {QStringLiteral("mtkclient"), QStringLiteral("read"), QStringLiteral("读取")};
+        spec.fields = clientRuntimeFields() + clientDeviceFields() +
+                      QVariantList{text(QStringLiteral("partition"), QStringLiteral("分区名"), {},
+                                        QStringLiteral("boot / super / userdata"), {}, true),
+                                   path(QStringLiteral("output"), QStringLiteral("输出文件"),
+                                        QStringLiteral("*.img *.bin"))};
+        spec.order = 503;
+        addTool(spec, clientRead);
+    }
+    {
+        ToolSpec spec;
+        spec.id = QStringLiteral("mtk.client.write");
+        spec.category = QStringLiteral("mtk");
+        spec.group = QStringLiteral("client");
+        spec.name = QStringLiteral("MTK Client 写入分区");
+        spec.desc = QStringLiteral("把单个镜像写入分区，需确认");
+        spec.icon = QStringLiteral("upload");
+        spec.keywords = {QStringLiteral("mtkclient"), QStringLiteral("write"), QStringLiteral("刷写")};
+        spec.fields = clientRuntimeFields() + clientDeviceFields() +
+                      QVariantList{text(QStringLiteral("partition"), QStringLiteral("分区名"), {},
+                                        QStringLiteral("boot / super / userdata"), {}, true),
+                                   path(QStringLiteral("input"), QStringLiteral("镜像文件"),
+                                        QStringLiteral("*.img *.bin")),
+                                   boolean(QStringLiteral("confirm"), QStringLiteral("确认写入"), false)};
+        spec.order = 504;
+        addTool(spec, clientWrite);
+    }
+    {
+        ToolSpec spec;
+        spec.id = QStringLiteral("mtk.client.write_all");
+        spec.category = QStringLiteral("mtk");
+        spec.group = QStringLiteral("client");
+        spec.name = QStringLiteral("MTK Client 整目录刷写");
+        spec.desc = QStringLiteral("按目录中的分区镜像批量刷写，需确认");
+        spec.icon = QStringLiteral("play");
+        spec.keywords = {QStringLiteral("mtkclient"), QStringLiteral("wl"), QStringLiteral("刷机")};
+        spec.fields = clientRuntimeFields() + clientDeviceFields() +
+                      QVariantList{dir(QStringLiteral("directory"), QStringLiteral("固件目录")),
+                                   boolean(QStringLiteral("confirm"), QStringLiteral("确认刷写"), false)};
+        spec.order = 505;
+        addTool(spec, clientWriteAll);
+    }
+    {
+        ToolSpec spec;
+        spec.id = QStringLiteral("mtk.client.erase");
+        spec.category = QStringLiteral("mtk");
+        spec.group = QStringLiteral("client");
+        spec.name = QStringLiteral("MTK Client 擦除分区");
+        spec.desc = QStringLiteral("擦除指定分区，需确认");
+        spec.icon = QStringLiteral("zap");
+        spec.keywords = {QStringLiteral("mtkclient"), QStringLiteral("erase"), QStringLiteral("擦除")};
+        spec.fields = clientRuntimeFields() + clientDeviceFields() +
+                      QVariantList{text(QStringLiteral("partition"), QStringLiteral("分区名"), {},
+                                        QStringLiteral("userdata / metadata"), {}, true),
+                                   boolean(QStringLiteral("confirm"), QStringLiteral("确认擦除"), false)};
+        spec.order = 506;
+        addTool(spec, clientErase);
+    }
+    {
+        ToolSpec spec;
+        spec.id = QStringLiteral("mtk.client.dumppreloader");
+        spec.category = QStringLiteral("mtk");
+        spec.group = QStringLiteral("client");
+        spec.name = QStringLiteral("MTK Client Dump Preloader");
+        spec.desc = QStringLiteral("通过 BROM 提取 preloader，便于后续匹配");
+        spec.icon = QStringLiteral("file-text");
+        spec.keywords = {QStringLiteral("mtkclient"), QStringLiteral("preloader")};
+        spec.fields = clientRuntimeFields() + clientDeviceFields();
+        spec.order = 507;
+        addTool(spec, clientDumpPreloader);
+    }
+}
+
 void legacyPmtParse(TaskContext& ctx, const QVariantMap& options)
 {
     const QString path = options.value(QStringLiteral("file")).toString().trimmed();
@@ -521,6 +774,7 @@ void registerMtkToolHandlers()
 {
     registerBromTools();
     registerDaTools();
+    registerClientTools();
     registerParserTools();
 }
 
