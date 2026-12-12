@@ -74,6 +74,9 @@ QStringList globalOptions(const QVariantMap& options)
     const QString auth = options.value(QStringLiteral("auth")).toString().trimmed();
     if (!auth.isEmpty())
         args << QStringLiteral("--auth") << auth;
+    const QString serialport = options.value(QStringLiteral("serialport")).toString().trimmed();
+    if (!serialport.isEmpty())
+        args << QStringLiteral("--serialport") << serialport;
     return args;
 }
 

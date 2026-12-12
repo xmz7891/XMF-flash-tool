@@ -163,7 +163,7 @@ if ($Full -or -not $SkipZip) {
     if (Test-Path $fullDir) {
         # Vendor tools can hold DLL handles; never fail packaging on a locked
         # file. Sync app files while preserving the existing data tree.
-        & robocopy $appDir $fullDir /E /XD data /NFL /NDL /NJH /NJS /NP | Out-Null
+        & robocopy $appDir $fullDir /E /XD data /R:1 /W:1 /MT:8 /NFL /NDL /NJH /NJS /NP | Out-Null
     } else {
         Copy-Item -Recurse $appDir $fullDir
     }
@@ -172,7 +172,7 @@ if ($Full -or -not $SkipZip) {
         Write-Host 'Copying data (official tools + drivers + packs + platform-tools)...' -ForegroundColor Yellow
         $dataDst = Join-Path $fullDir 'data'
         New-Item -ItemType Directory -Force -Path $dataDst | Out-Null
-        & robocopy $dataSrc $dataDst /E /NFL /NDL /NJH /NJS /NP | Out-Null
+        & robocopy $dataSrc $dataDst /E /R:1 /W:1 /MT:8 /NFL /NDL /NJH /NJS /NP | Out-Null
     }
     New-ToolchainManifest $fullDir
     Remove-PrivateArtifacts $fullDir

@@ -455,6 +455,9 @@ QVariantList clientDeviceFields()
         gf::fields::path(QStringLiteral("loader"), QStringLiteral("DA Loader（可选）"),
                          QStringLiteral("*.bin"),
                          QStringLiteral("指定 --loader，禁用自动匹配"), false),
+        gf::fields::text(QStringLiteral("serialport"), QStringLiteral("串口（可选）"), {},
+                         QStringLiteral("留空使用 USB；可填 COM3 或 DETECT"),
+                         QStringLiteral("使用 MTK 串口驱动时填写"), false),
     };
 }
 

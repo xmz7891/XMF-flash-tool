@@ -1,3 +1,11 @@
+## v0.7.3
+
+- MTK Client 页面增加实时运行日志，任务不再无反馈
+- 增加串口选项（COMx / DETECT），支持使用 MTK 串口驱动而不是 UsbDk
+- platform-tools 替换为完整 Google Platform Tools（adb / fastboot / etc1tool / mke2fs / sqlite3 等）
+- 增加 data/drivers/README，说明仅分发可再分发驱动
+- 保留 0.7.2 的 MTKClient 超时与空驱动目录清理
+
 ## v0.7.2
 
 - MTKClient 增加 120 秒无输出超时和 45 分钟总超时，避免读取分区表永久停在 0%

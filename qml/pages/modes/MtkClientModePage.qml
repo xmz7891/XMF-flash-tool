@@ -15,6 +15,7 @@ Item {
     property string firmwareDir: ""
     property string partitionName: ""
     property string partitionFile: ""
+    property string serialPort: ""
 
     function startTool(id, options) {
         const taskId = App.runTool(id, options || ({}))
@@ -23,6 +24,13 @@ Item {
             return
         }
         App.notify("info", "MTKClient 任务已提交，进度见任务面板")
+    }
+
+    function withPort(options) {
+        const out = Object.assign({}, options || ({}))
+        if (serialPort.length > 0)
+            out.serialport = serialPort
+        return out
     }
 
     function pathFromUrl(u) {
@@ -75,7 +83,7 @@ Item {
 
                 GlassSurface {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 218
+                    Layout.preferredHeight: 252
                     title: App.translate("1 · 连接与识别", App.language)
                     hint: App.translate("BROM / PreLoader", App.language)
 
@@ -109,7 +117,7 @@ Item {
                                 icon: "list-checks"
                                 kind: 0
                                 small: true
-                                onClicked: page.startTool("mtk.client.printgpt")
+                                onClicked: page.startTool("mtk.client.printgpt", page.withPort({}))
                             }
                         }
 
@@ -120,12 +128,28 @@ Item {
                             font.pixelSize: Theme.fs(10)
                             wrapMode: Text.Wrap
                         }
+
+                        TextField {
+                            Layout.fillWidth: true
+                            placeholderText: App.translate("串口（可选）：COM3 或 DETECT", App.language)
+                            text: page.serialPort
+                            selectByMouse: true
+                            onTextEdited: page.serialPort = text
+                            font.pixelSize: Theme.fs(10)
+                            color: Theme.text
+                            background: Rectangle {
+                                radius: Theme.r6
+                                color: Theme.panel
+                                border.width: 1
+                                border.color: Theme.border
+                            }
+                        }
                     }
                 }
 
                 GlassSurface {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 218
+                    Layout.preferredHeight: 252
                     title: App.translate("2 · 整机备份", App.language)
                     hint: App.translate("全部可读分区", App.language)
 
@@ -157,7 +181,7 @@ Item {
                             kind: 0
                             small: true
                             enabled: page.backupDir.length > 0
-                            onClicked: page.startTool("mtk.client.backup", { directory: page.backupDir })
+                            onClicked: page.startTool("mtk.client.backup", page.withPort({ directory: page.backupDir }))
                         }
                         Text {
                             Layout.fillWidth: true
@@ -208,7 +232,7 @@ Item {
                             small: true
                             enabled: page.firmwareDir.length > 0
                             onClicked: page.startTool("mtk.client.write_all",
-                                                      { directory: page.firmwareDir, confirm: true })
+                                                      page.withPort({ directory: page.firmwareDir, confirm: true }))
                         }
                         Text {
                             Layout.fillWidth: true
@@ -273,7 +297,7 @@ Item {
                                 small: true
                                 enabled: page.partitionName.length > 0 && page.partitionFile.length > 0
                                 onClicked: page.startTool("mtk.client.read",
-                                                          { partition: page.partitionName, output: page.partitionFile })
+                                                          page.withPort({ partition: page.partitionName, output: page.partitionFile }))
                             }
                             AppButton {
                                 Layout.fillWidth: true
@@ -282,8 +306,8 @@ Item {
                                 small: true
                                 enabled: page.partitionName.length > 0 && page.partitionFile.length > 0
                                 onClicked: page.startTool("mtk.client.write",
-                                                          { partition: page.partitionName,
-                                                            input: page.partitionFile, confirm: true })
+                                                          page.withPort({ partition: page.partitionName,
+                                                            input: page.partitionFile, confirm: true }))
                             }
                             AppButton {
                                 Layout.fillWidth: true
@@ -292,7 +316,7 @@ Item {
                                 small: true
                                 enabled: page.partitionName.length > 0
                                 onClicked: page.startTool("mtk.client.erase",
-                                                          { partition: page.partitionName, confirm: true })
+                                                          page.withPort({ partition: page.partitionName, confirm: true }))
                             }
                         }
                     }
@@ -301,21 +325,38 @@ Item {
 
             GlassSurface {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 92
-                title: App.translate("说明", App.language)
-                hint: App.translate("Linux / Windows", App.language)
+                Layout.preferredHeight: 190
+                title: App.translate("运行日志", App.language)
+                hint: App.translate("MTKClient 实时输出", App.language)
 
-                Text {
+                ListView {
                     anchors.fill: parent
-                    anchors.margins: 12
-                    text: App.translate("MTKClient 作为外部后端运行。首次使用请确认 Python 依赖、UsbDk 驱动和 MTK 串口驱动可用；详细输出在「日志」页和任务面板。", App.language)
-                    color: Theme.textSub
-                    font.pixelSize: Theme.fs(11)
-                    wrapMode: Text.Wrap
+                    anchors.margins: 8
+                    clip: true
+                    model: App.logs
+                    spacing: 2
+                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                    delegate: Text {
+                        width: ListView.view.width
+                        text: (model.time ? model.time + "  " : "") + model.message
+                        color: model.level === 3 ? Theme.danger
+                               : (model.level === 2 ? Theme.warning
+                                  : (model.level === 1 ? Theme.success : Theme.textSub))
+                        font.pixelSize: Theme.fs(10)
+                        font.family: "Consolas"
+                        elide: Text.ElideRight
+                    }
+                    onCountChanged: positionViewAtEnd()
                 }
             }
 
-            Item { Layout.fillHeight: true }
+            Text {
+                Layout.fillWidth: true
+                text: App.translate("首次使用请确认 Python、UsbDk 和 MTK 串口驱动可用；任务卡住时会在 120 秒后超时。", App.language)
+                color: Theme.textMuted
+                font.pixelSize: Theme.fs(10)
+                wrapMode: Text.Wrap
+            }
         }
     }
 
