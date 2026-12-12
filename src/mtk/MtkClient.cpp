@@ -2,6 +2,7 @@
 
 #include <QDir>
 #include <QFileInfo>
+#include <QElapsedTimer>
 #include <QProcess>
 #include <QProcessEnvironment>
 #include <QStandardPaths>
@@ -75,6 +76,9 @@ QStringList globalOptions(const QVariantMap& options)
         args << QStringLiteral("--auth") << auth;
     return args;
 }
+
+constexpr qint64 kIdleTimeoutMs = 120000;   // no output for 2 minutes
+constexpr qint64 kOverallTimeoutMs = 45 * 60 * 1000;
 
 void appendLines(gf::TaskContext& ctx, QByteArray& buffer)
 {
@@ -154,6 +158,9 @@ void run(const Environment& environment, const QStringList& args, gf::TaskContex
     }
 
     QByteArray buffer;
+    QElapsedTimer timer;
+    timer.start();
+    qint64 lastOutput = 0;
     while (process.state() != QProcess::NotRunning) {
         if (ctx.isCanceled()) {
             process.kill();
@@ -161,8 +168,26 @@ void run(const Environment& environment, const QStringList& args, gf::TaskContex
             ctx.checkCanceled();
         }
         process.waitForFinished(200);
-        buffer += process.readAll();
-        appendLines(ctx, buffer);
+        const QByteArray chunk = process.readAll();
+        if (!chunk.isEmpty()) {
+            lastOutput = timer.elapsed();
+            buffer += chunk;
+            appendLines(ctx, buffer);
+        }
+        const qint64 elapsed = timer.elapsed();
+        if (elapsed - lastOutput > kIdleTimeoutMs) {
+            process.kill();
+            process.waitForFinished(3000);
+            throw std::runtime_error(
+                "MTKClient 超过 120 秒没有输出，已停止。"
+                "请确认设备在 BROM/PreLoader 模式、UsbDk 与 MTK 串口驱动已安装，"
+                "并在连接设备后立即运行。");
+        }
+        if (elapsed > kOverallTimeoutMs) {
+            process.kill();
+            process.waitForFinished(3000);
+            throw std::runtime_error("MTKClient 运行超过 45 分钟，已停止");
+        }
     }
     buffer += process.readAll();
     appendLines(ctx, buffer);

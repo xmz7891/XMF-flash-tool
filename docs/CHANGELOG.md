@@ -1,3 +1,11 @@
+## v0.7.2
+
+- MTKClient 增加 120 秒无输出超时和 45 分钟总超时，避免读取分区表永久停在 0%
+- 超时提示明确指向 BROM/PreLoader 模式、UsbDk 和 MTK 串口驱动
+- 移除 data/drivers 下空的平台驱动占位目录
+- README 明确 full 包只包含可再分发的 Google/NVIDIA/Qualcomm 驱动
+- README 明确内置 platform-tools 仅 adb/fastboot
+
 ## v0.7.1
 
 - 修复文件/文件夹选择器打开后无法关闭的问题
