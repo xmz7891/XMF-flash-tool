@@ -9,7 +9,7 @@
 高通 9008 / 联发科 / 紫光展锐 / 瑞芯微 / 全志 / 晶晨  
 Fastboot · Recovery · EDL · Root · 镜像处理 · 固件资源
 
-[![Release](https://img.shields.io/badge/release-v0.7.0-e8a33d?style=flat-square)](https://github.com/xmz7891/XMF-flash-tool/releases/latest)
+[![Release](https://img.shields.io/badge/release-v0.7.1-e8a33d?style=flat-square)](https://github.com/xmz7891/XMF-flash-tool/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20x64%20%7C%20Linux%20experimental-4a443b?style=flat-square)]()
 [![Qt](https://img.shields.io/badge/Qt-6.8.3-41cd52?style=flat-square)](https://www.qt.io/)
 [![C++](https://img.shields.io/badge/C%2B%2B-20-00599c?style=flat-square)]()
@@ -26,7 +26,7 @@ Fastboot · Recovery · EDL · Root · 镜像处理 · 固件资源
 
 ---
 
-## 0.7.0 更新
+## 0.7.1 更新
 
 - 修复 **全志 A133 FEL 握手**：`AWUSBFEX` 被误判为 `AWUS` ACK 导致 32B 版本包被丢弃
 - FEL_VERSION 严格按 sunxi-tools 顺序执行，并完整消费 trailing ACK / status
@@ -127,8 +127,8 @@ Fastboot · Recovery · EDL · Root · 镜像处理 · 固件资源
 
 | 文件 | 说明 |
 | --- | --- |
-| `XMF-Flash-Tool-Setup-0.7.0.exe` | 安装包，按当前用户安装 |
-| `XMF-Flash-Tool-v0.7.0-full.zip` | 完整便携版，含驱动、adb/fastboot、平台工具、引导包 |
+| `XMF-Flash-Tool-Setup-0.7.1.exe` | 安装包，按当前用户安装 |
+| `XMF-Flash-Tool-v0.7.1-full.zip` | 完整便携版，含驱动、adb/fastboot、平台工具、引导包 |
 
 > 需要 9008 免授权引导库、官方工具和驱动时，请使用 **full** 包。  
 > 安装包与软件界面默认跟随 Windows 显示语言（中文 / English）；软件内也可在设置中手动切换。  

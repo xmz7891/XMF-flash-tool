@@ -10,6 +10,7 @@ Item {
     anchors.fill: Overlay.overlay
     visible: false
     z: 6000
+    focus: true
 
     property string title: App.translate("选择文件", App.language)
     property var nameFilters: ["所有文件 (*.*)"]
@@ -21,6 +22,13 @@ Item {
 
     signal accepted()
     signal rejected()
+
+    // Dialogs are declared inside pages/StackView items. Reparent the overlay to
+    // the window so a clipping page cannot hide it, and so it is always on top.
+    Component.onCompleted: {
+        if (Overlay.overlay)
+            parent = Overlay.overlay
+    }
 
     readonly property var patterns: {
         const out = []
@@ -39,8 +47,17 @@ Item {
         if (String(currentFolder).length === 0)
             currentFolder = "file:///C:/"
         fileName = ""
+        Qt.callLater(function() { root.forceActiveFocus() })
     }
-    function close() { visible = false }
+    function close() {
+        visible = false
+        fileName = ""
+    }
+
+    Keys.onEscapePressed: {
+        root.rejected()
+        root.close()
+    }
 
     function pathText() {
         return decodeURIComponent(String(currentFolder).replace(/^file:\/\/\//, "")).replace(/\//g, "\\")
@@ -77,7 +94,7 @@ Item {
             anchors.right: parent.right
             width: 34; height: 34
             IconImage { anchors.centerIn: parent; name: "x"; size: 13; tint: Theme.textSub }
-            MouseArea { anchors.fill: Overlay.overlay; cursorShape: Qt.PointingHandCursor; onClicked: { root.rejected(); root.close() } }
+            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: { root.rejected(); root.close() } }
         }
 
         Column {

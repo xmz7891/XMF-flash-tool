@@ -16,6 +16,11 @@ Item {
     signal accepted()
     signal rejected()
 
+    Component.onCompleted: {
+        if (Overlay.overlay)
+            parent = Overlay.overlay
+    }
+
     function open() { inner.open() }
     function close() { inner.close() }
 
