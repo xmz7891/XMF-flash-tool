@@ -478,7 +478,8 @@ Window {
                 Rectangle {
                     width: 54
                     height: parent.height
-                    color: Theme.sectionBg
+                    color: Theme.sidebar
+                    border.width: 0
 
                     Column {
                         anchors.top: parent.top
@@ -504,8 +505,16 @@ Window {
                                 Rectangle {
                                     anchors.fill: parent
                                     radius: Theme.r6
-                                    color: win.currentPage === modelData.key ? "#3B372E" : (railMouse.containsMouse ? "#332F28" : "transparent")
-                                    Behavior on color { ColorAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic } }
+                                    color: win.currentPage === modelData.key ? Theme.selection
+                                           : (railMouse.containsMouse ? Theme.panelHover : "transparent")
+                                    Rectangle {
+                                        visible: win.currentPage === modelData.key
+                                        width: 2
+                                        height: 24
+                                        anchors.left: parent.left
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        color: Theme.accent
+                                    }
                                 }
                                 Column {
                                     anchors.centerIn: parent
@@ -514,15 +523,12 @@ Window {
                                         anchors.horizontalCenter: parent.horizontalCenter
                                         name: modelData.icon
                                         size: 18
-                                        tint: win.currentPage === modelData.key ? Theme.accent : "#B9AE9A"
-                                        scale: railMouse.containsMouse ? 1.10 : 1.0
-                                        Behavior on scale { NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic } }
-                                        Behavior on tint { ColorAnimation { duration: Theme.durFast } }
+                                        tint: win.currentPage === modelData.key ? Theme.accent : Theme.textMuted
                                     }
                                     Text {
                                         anchors.horizontalCenter: parent.horizontalCenter
                                         text: App.translate(modelData.label, App.language)
-                                        color: win.currentPage === modelData.key ? Theme.accent : "#9C9182"
+                                        color: win.currentPage === modelData.key ? Theme.text : Theme.textMuted
                                         font.pixelSize: Theme.fs(9)
                                     }
                                 }

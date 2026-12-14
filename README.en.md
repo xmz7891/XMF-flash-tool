@@ -9,7 +9,7 @@
 Qualcomm 9008 / MediaTek / Unisoc / Rockchip / Allwinner / Amlogic  
 Fastboot · Recovery · EDL · Root · Image tooling · Firmware resources
 
-[![Release](https://img.shields.io/badge/release-v0.7.3-e8a33d?style=flat-square)](https://github.com/xmz7891/XMF-flash-tool/releases/latest)
+[![Release](https://img.shields.io/badge/release-v0.8.0-e8a33d?style=flat-square)](https://github.com/xmz7891/XMF-flash-tool/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20x64%20%7C%20Linux%20experimental-4a443b?style=flat-square)]()
 [![Qt](https://img.shields.io/badge/Qt-6.8.3-41cd52?style=flat-square)](https://www.qt.io/)
 [![C++](https://img.shields.io/badge/C%2B%2B-20-00599c?style=flat-square)]()
@@ -22,11 +22,11 @@ Fastboot · Recovery · EDL · Root · Image tooling · Firmware resources
 
 </div>
 
-![XMF Flash Tool](docs/screenshots/en-main-0.5.png)
+![XMF Flash Tool](docs/screenshots/en-main-0.8.png)
 
 ---
 
-## What's new in 0.7.3
+## What's new in 0.8.0
 
 - Fixed the **Allwinner A133 FEL handshake**: `AWUSBFEX` was mistaken for a 13-byte `AWUS` ACK and discarded
 - FEL_VERSION now follows the sunxi-tools transaction order and consumes the trailing ACK/status
@@ -48,6 +48,16 @@ See [docs/CHANGELOG.md](docs/CHANGELOG.md) for details.
 | Allwinner | FEL | FEL handshake, memory read/write/exec, A133 fix |
 | Amlogic | USB Burning | WorldCup / ADNL, `.img` parse/extract/repack, update.exe |
 | Generic | Fastboot / Recovery / ADB | partition flashing, sideload, app management, file transfer, root |
+
+### UI 0.8
+
+A restrained desktop-tool refactor; **the flashing workflow, page entries and button meanings are unchanged**:
+
+- Tool Library / Android tools switched from 3-column cards to dense lists
+- One 4px panel radius, 3px controls, a single amber accent; no glass or glow
+- Shared page headers, panel headers, buttons and sidebar restyled
+- Light-mode sidebar no longer forced dark
+- MTK Client page has a live run log
 
 ## Highlights
 
@@ -107,11 +117,11 @@ See [docs/CHANGELOG.md](docs/CHANGELOG.md) for details.
 
 | Tool library | Android tools |
 | --- | --- |
-| ![tools](docs/screenshots/en-tools-0.5.png) | ![android](docs/screenshots/en-android-0.5.png) |
+| ![tools](docs/screenshots/en-tools-0.8.png) | ![android](docs/screenshots/en-android-0.8.png) |
 
-| 9008 loader picker | Pro workbench |
+| MTK Client deep flash | Settings |
 | --- | --- |
-| ![loader](docs/screenshots/edl-loader-0.5.png) | ![pro](docs/screenshots/pro-0.5.png) |
+| ![mtkclient](docs/screenshots/mtkclient-0.8.png) | ![settings](docs/screenshots/settings-0.8.png) |
 
 ## Download
 
@@ -119,8 +129,8 @@ From [Releases](https://github.com/xmz7891/XMF-flash-tool/releases/latest):
 
 | File | Description |
 | --- | --- |
-| `XMF-Flash-Tool-Setup-0.7.3.exe` | Installer, per-user install |
-| `XMF-Flash-Tool-v0.7.3-full.zip` | Portable full build with redistributable drivers, adb/fastboot, vendor tools and packets |
+| `XMF-Flash-Tool-Setup-0.8.0.exe` | Installer, per-user install |
+| `XMF-Flash-Tool-v0.8.0-full.zip` | Portable full build with redistributable drivers, adb/fastboot, vendor tools and packets |
 
 > The full package includes only redistributable Google / NVIDIA / Qualcomm drivers; MediaTek / Unisoc / Rockchip / Allwinner drivers and UsbDk must be installed separately.  
 > Bundled platform-tools contains only adb / fastboot, not the full Android SDK.  
@@ -264,7 +274,7 @@ Not yet verified on hardware:
 - OPLUS full / after-sales package flashing
 - TWRP partition read/write
 - Amlogic USB Burning
-- Allwinner A133 after the 0.7.3 fix
+- Allwinner A133 after the 0.8.0 fix
 
 ## Safety
 

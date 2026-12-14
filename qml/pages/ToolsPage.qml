@@ -2,8 +2,8 @@ import QtQuick
 import QtQuick.Controls.Basic
 import XMF
 
-// Tool library: category rail on the left, card grid on the right. This
-// replaces the old dense table so the 250+ tools stay scannable.
+// Tool library: category rail left, dense flat list right. No card grid.
+// Preserves the existing search/category/filter state and ToolSheet launch.
 Item {
     id: page
 
@@ -12,7 +12,7 @@ Item {
     property string search: ""
     property bool onlyRunnable: false
 
-    readonly property var categoryList: [{ id: "", name: "全部", icon: "grid-2x2", color: Theme.accent }].concat(App.categories)
+    readonly property var categoryList: [{ id: "", name: "全部", icon: "list", color: Theme.accent }].concat(App.categories)
 
     function countFor(id) {
         let n = 0
@@ -81,179 +81,199 @@ Item {
 
         Row {
             width: parent.width
-            height: parent.height - 60
-            spacing: 10
+            height: parent.height - 58
+            spacing: 12
 
-            // category rail
-            GlassSurface {
-                width: 216
+            // category rail: flat rows, one accent marker, no icon tiles
+            Rectangle {
+                width: 188
                 height: parent.height
-                title: App.translate("分类", App.language)
+                color: Theme.panel
+                border.width: 1
+                border.color: Theme.border
+                radius: Theme.r8
 
-                ListView {
+                Column {
                     anchors.fill: parent
                     anchors.margins: 8
-                    clip: true
-                    spacing: 4
-                    model: page.categoryList
-                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+                    spacing: 2
 
-                    delegate: Rectangle {
-                        width: ListView.view.width
-                        height: 42
-                        radius: Theme.r10
-                        color: page.category === modelData.id ? Theme.alpha(page.categoryColor(modelData.id), 0.14)
-                                                              : (railMouse.containsMouse ? Theme.panelHover : "transparent")
-                        border.width: page.category === modelData.id ? 1 : 0
-                        border.color: Theme.alpha(page.categoryColor(modelData.id), 0.45)
+                    Text {
+                        width: parent.width
+                        height: 24
+                        text: App.translate("分类", App.language)
+                        color: Theme.textMuted
+                        font.pixelSize: Theme.fs(10)
+                        font.weight: Font.DemiBold
+                        verticalAlignment: Text.AlignVCenter
+                        leftPadding: 8
+                    }
 
-                        Row {
-                            anchors.left: parent.left
-                            anchors.leftMargin: 10
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 8
+                    ListView {
+                        width: parent.width
+                        height: parent.height - 26
+                        clip: true
+                        spacing: 1
+                        model: page.categoryList
+                        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+
+                        delegate: Rectangle {
+                            width: ListView.view.width
+                            height: 30
+                            radius: 2
+                            color: page.category === modelData.id ? Theme.selection
+                                   : (railMouse.containsMouse ? Theme.panelHover : "transparent")
+
                             Rectangle {
-                                width: 24; height: 24; radius: 7
-                                color: Theme.alpha(page.categoryColor(modelData.id), 0.15)
-                                IconImage {
-                                    anchors.centerIn: parent
-                                    name: modelData.icon || "folder"
-                                    size: 13
-                                    tint: page.categoryColor(modelData.id)
-                                }
-                            }
-                            Text {
+                                visible: page.category === modelData.id
+                                width: 2
+                                height: parent.height - 8
+                                anchors.left: parent.left
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: 104
+                                color: page.categoryColor(modelData.id)
+                            }
+
+                            Text {
+                                anchors.left: parent.left
+                                anchors.leftMargin: 12
+                                anchors.right: countText.left
+                                anchors.rightMargin: 6
+                                anchors.verticalCenter: parent.verticalCenter
                                 text: App.translate(modelData.name, App.language)
                                 color: page.category === modelData.id ? Theme.text : Theme.textSub
-                                font.pixelSize: Theme.fs(10)
+                                font.pixelSize: Theme.fs(11)
                                 elide: Text.ElideRight
                             }
                             Text {
+                                id: countText
+                                anchors.right: parent.right
+                                anchors.rightMargin: 8
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: page.countFor(modelData.id)
-                                color: page.category === modelData.id ? page.categoryColor(modelData.id) : Theme.textDim
-                                font.pixelSize: Theme.fs(9)
+                                color: page.category === modelData.id ? page.categoryColor(modelData.id) : Theme.textMuted
+                                font.pixelSize: Theme.fs(10)
+                                font.family: "Consolas"
                             }
-                        }
-                        MouseArea {
-                            id: railMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: page.category = modelData.id
+                            MouseArea {
+                                id: railMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: page.category = modelData.id
+                            }
                         }
                     }
                 }
             }
 
-            // tool card grid
-            Item {
-                width: parent.width - 226
+            // dense list: one flat panel, table-like rows
+            Rectangle {
+                width: parent.width - 200
                 height: parent.height
+                color: Theme.panel
+                border.width: 1
+                border.color: Theme.border
+                radius: Theme.r8
+                clip: true
 
-                GridView {
-                    id: grid
-                    anchors.fill: parent
+                // column header
+                Rectangle {
+                    id: listHeader
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    height: 28
+                    color: Theme.panelAlt
+
+                    Text { x: 14; anchors.verticalCenter: parent.verticalCenter; text: App.translate("名称 / 说明", App.language); color: Theme.textMuted; font.pixelSize: Theme.fs(10) }
+                    Text { x: parent.width - 250; width: 96; anchors.verticalCenter: parent.verticalCenter; text: App.translate("分类", App.language); color: Theme.textMuted; font.pixelSize: Theme.fs(10) }
+                    Text { x: parent.width - 140; width: 70; anchors.verticalCenter: parent.verticalCenter; text: App.translate("状态", App.language); color: Theme.textMuted; font.pixelSize: Theme.fs(10) }
+                    Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.divider }
+                }
+
+                ListView {
+                    id: list
+                    anchors.top: listHeader.bottom
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
                     clip: true
-                    cellWidth: Math.max(250, Math.floor(width / 3))
-                    cellHeight: 112
                     model: page.filtered
                     ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
-                    delegate: Item {
-                        width: grid.cellWidth - 8
-                        height: grid.cellHeight - 8
+                    delegate: Rectangle {
+                        width: ListView.view.width
+                        height: 46
+                        color: rowMouse.containsMouse ? Theme.panelHover : "transparent"
 
                         Rectangle {
-                            anchors.fill: parent
-                            radius: Theme.r14
-                            color: toolMouse.containsMouse ? Theme.panelHover : Theme.panel
-                            border.width: 1
-                            border.color: toolMouse.containsMouse
-                                          ? Theme.alpha(page.categoryColor(modelData.category), 0.65)
-                                          : Theme.border
+                            anchors.bottom: parent.bottom
+                            width: parent.width
+                            height: 1
+                            color: Theme.divider
+                            opacity: 0.55
+                        }
 
-                            Rectangle {
-                                width: 3
-                                height: parent.height - 24
-                                radius: 2
-                                anchors.left: parent.left
-                                anchors.leftMargin: 10
-                                anchors.verticalCenter: parent.verticalCenter
-                                color: page.categoryColor(modelData.category)
-                                opacity: 0.75
+                        IconImage {
+                            x: 14
+                            anchors.verticalCenter: parent.verticalCenter
+                            name: modelData.icon || "tool"
+                            size: 14
+                            tint: rowMouse.containsMouse ? Theme.accent : Theme.textMuted
+                        }
+
+                        Column {
+                            x: 38
+                            width: parent.width - 38 - 250
+                            anchors.verticalCenter: parent.verticalCenter
+                            spacing: 2
+                            Text {
+                                width: parent.width
+                                text: App.translate(modelData.name, App.language) || modelData.id
+                                color: Theme.text
+                                font.pixelSize: Theme.fs(12)
+                                font.weight: Font.DemiBold
+                                elide: Text.ElideRight
                             }
-
-                            Row {
-                                anchors.fill: parent
-                                anchors.leftMargin: 20
-                                anchors.rightMargin: 12
-                                anchors.topMargin: 12
-                                anchors.bottomMargin: 12
-                                spacing: 10
-
-                                Rectangle {
-                                    width: 38; height: 38; radius: 10
-                                    color: Theme.alpha(page.categoryColor(modelData.category), 0.12)
-                                    IconImage {
-                                        anchors.centerIn: parent
-                                        name: modelData.icon || "tool"
-                                        size: 18
-                                        tint: page.categoryColor(modelData.category)
-                                    }
-                                }
-
-                                Column {
-                                    width: parent.width - 90
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 4
-
-                                    Row {
-                                        width: parent.width
-                                        spacing: 6
-                                        Text {
-                                            width: parent.width - 60
-                                            text: App.translate(modelData.name, App.language) || modelData.id
-                                            color: Theme.text
-                                            font.pixelSize: Theme.fs(12)
-                                            font.weight: Font.DemiBold
-                                            elide: Text.ElideRight
-                                        }
-                                        Text {
-                                            visible: (modelData.maturity || 0) > 0
-                                            text: (modelData.maturity || 0) === 2 ? "开发中" : "Beta"
-                                            color: (modelData.maturity || 0) === 2 ? Theme.textMuted : Theme.warning
-                                            font.pixelSize: Theme.fs(8)
-                                        }
-                                    }
-                                    Text {
-                                        width: parent.width
-                                        text: modelData.desc || ""
-                                        color: Theme.textMuted
-                                        font.pixelSize: Theme.fs(9)
-                                        elide: Text.ElideRight
-                                    }
-                                    Text {
-                                        text: App.translate(modelData.runnable === false ? "未接入" : "可运行", App.language)
-                                              + " · " + App.translate(page.categoryName(modelData.category), App.language)
-                                        color: modelData.runnable === false ? Theme.textDim : Theme.textSub
-                                        font.pixelSize: Theme.fs(8)
-                                    }
-                                }
-
-                                Text {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    text: "›"
-                                    color: toolMouse.containsMouse ? page.categoryColor(modelData.category) : Theme.textDim
-                                    font.pixelSize: Theme.fs(20)
-                                }
+                            Text {
+                                width: parent.width
+                                text: modelData.desc || modelData.id
+                                color: Theme.textMuted
+                                font.pixelSize: Theme.fs(10)
+                                elide: Text.ElideRight
                             }
                         }
 
+                        Text {
+                            x: parent.width - 250
+                            width: 96
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: App.translate(page.categoryName(modelData.category), App.language)
+                            color: Theme.textSub
+                            font.pixelSize: Theme.fs(10)
+                            elide: Text.ElideRight
+                        }
+
+                        Text {
+                            x: parent.width - 140
+                            width: 70
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: App.translate(modelData.runnable === false ? "未接入" : "可运行", App.language)
+                            color: modelData.runnable === false ? Theme.textMuted : (modelData.maturity === 2 ? Theme.warning : Theme.success)
+                            font.pixelSize: Theme.fs(10)
+                        }
+
+                        Text {
+                            anchors.right: parent.right
+                            anchors.rightMargin: 12
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "›"
+                            color: rowMouse.containsMouse ? Theme.accent : Theme.textMuted
+                            font.pixelSize: Theme.fs(17)
+                        }
+
                         MouseArea {
-                            id: toolMouse
+                            id: rowMouse
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor

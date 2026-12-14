@@ -55,35 +55,37 @@ Item {
 
                 Repeater {
                     model: page.modes
-                    delegate: GlassSurface {
+                    delegate: Rectangle {
                         width: modesColumn.width
-                        height: 88
-                        radius: Theme.r18
-                        interactive: true
-                        color: hovered ? Theme.glassHover : Theme.glass
+                        height: 66
+                        radius: 3
+                        color: modeMouse.containsMouse ? Theme.panelHover : Theme.panel
+                        border.width: 1
+                        border.color: modeMouse.containsMouse ? Theme.borderStrong : Theme.border
+
+                        MouseArea {
+                            id: modeMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: page.openMode(modelData.id)
+                        }
 
                         Row {
                             anchors.fill: parent
-                            anchors.margins: 14
-                            spacing: 14
+                            anchors.leftMargin: 14
+                            anchors.rightMargin: 10
+                            spacing: 10
 
-                            Rectangle {
-                                width: 46; height: 46
-                                radius: 13
+                            IconImage {
+                                name: modelData.icon
+                                size: 18
+                                tint: modeMouse.containsMouse ? Theme.accent : Theme.textSub
                                 anchors.verticalCenter: parent.verticalCenter
-                                color: Theme.alpha(Theme.text, 0.06)
-                                border.width: 1
-                                border.color: Theme.border
-                                IconImage {
-                                    anchors.centerIn: parent
-                                    name: modelData.icon
-                                    size: 21
-                                    tint: Theme.textSub
-                                }
                             }
 
                             Column {
-                                width: parent.width - 46 - 14 - 230
+                                width: parent.width - 18 - 10 - 120
                                 anchors.verticalCenter: parent.verticalCenter
                                 spacing: 3
                                 Row {
@@ -91,34 +93,19 @@ Item {
                                     Text {
                                         text: modelData.name
                                         color: Theme.text
-                                        font.pixelSize: Theme.fs(13)
+                                        font.pixelSize: Theme.fs(12)
                                         font.weight: Font.DemiBold
                                     }
-                                    Rectangle {
-                                        width: tagLabel.implicitWidth + 12
-                                        height: 15
-                                        radius: 4
-                                        color: Theme.glassStrong
-                                        border.width: 1
-                                        border.color: Theme.border
+                                    Text {
+                                        text: modelData.tag
+                                        color: Theme.textMuted
+                                        font.pixelSize: Theme.fs(9)
+                                        font.family: "Consolas"
                                         anchors.verticalCenter: parent.verticalCenter
-                                        Text {
-                                            id: tagLabel
-                                            anchors.centerIn: parent
-                                            text: modelData.tag
-                                            color: Theme.textMuted
-                                            font.pixelSize: Theme.fs(8)
-                                            font.weight: Font.DemiBold
-                                        }
                                     }
                                 }
                                 Text {
-                                    text: modelData.sub
-                                    color: Theme.textSub
-                                    font.pixelSize: Theme.fs(10)
-                                }
-                                Text {
-                                    text: modelData.detail
+                                    text: modelData.sub + "  ·  " + modelData.detail
                                     color: Theme.textMuted
                                     font.pixelSize: Theme.fs(10)
                                     elide: Text.ElideRight
@@ -140,10 +127,13 @@ Item {
                     }
                 }
 
-                GlassSurface {
+                Rectangle {
                     width: parent.width
-                    height: 68
-                    radius: Theme.r18
+                    height: 44
+                    radius: 3
+                    color: Theme.panel
+                    border.width: 1
+                    border.color: Theme.border
 
                     Row {
                         anchors.fill: parent
@@ -158,7 +148,7 @@ Item {
                         Text {
                             width: parent.width - 40
                             text: App.translate("所有工作台共用同一套设备端口、日志与任务系统；切换模式不会中断正在执行的操作，也不会另开窗口。", App.language)
-                            color: Theme.textSub
+                            color: Theme.textMuted
                             font.pixelSize: Theme.fs(10)
                             wrapMode: Text.WordWrap
                             anchors.verticalCenter: parent.verticalCenter

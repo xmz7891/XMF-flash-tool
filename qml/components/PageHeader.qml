@@ -1,7 +1,7 @@
 import QtQuick
 import XMF
 
-// Page header: dark instrument tile, large title, muted subtitle, actions right.
+// Page header: one-line tool title, muted subtitle, actions right, thin divider.
 Item {
     id: root
     property string title: ""
@@ -9,38 +9,40 @@ Item {
     property string icon: ""
     default property alias actions: slot.data
 
-    implicitHeight: 66
-    height: 66
+    implicitHeight: 58
+    height: 58
+
+    Rectangle {
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        height: 1
+        color: Theme.divider
+    }
 
     Row {
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 12
+        spacing: 8
 
-        Rectangle {
+        IconImage {
             visible: root.icon !== ""
-            width: 36; height: 36
-            radius: Theme.r6
-            color: Theme.sectionBg
+            name: root.icon
+            size: 16
+            tint: Theme.accent
             anchors.verticalCenter: parent.verticalCenter
-            IconImage {
-                anchors.centerIn: parent
-                name: root.icon
-                size: 19
-                tint: Theme.accent
-            }
         }
 
         Column {
             anchors.verticalCenter: parent.verticalCenter
-            width: Math.max(120, root.width - (root.icon !== "" ? 48 : 0) - slot.width - 24)
-            spacing: 2
+            width: Math.max(120, root.width - (root.icon !== "" ? 24 : 0) - slot.width - 24)
+            spacing: 1
             Text {
                 width: parent.width
                 text: App.translate(root.title, App.language)
                 color: Theme.text
-                font.pixelSize: Theme.fs(22)
-                font.weight: Font.Bold
+                font.pixelSize: Theme.fs(19)
+                font.weight: Font.DemiBold
                 elide: Text.ElideRight
             }
             Text {
@@ -48,7 +50,7 @@ Item {
                 visible: root.subtitle !== ""
                 text: App.translate(root.subtitle, App.language)
                 color: Theme.textMuted
-                font.pixelSize: Theme.fs(12)
+                font.pixelSize: Theme.fs(11)
                 elide: Text.ElideRight
             }
         }
@@ -57,8 +59,8 @@ Item {
     Row {
         id: slot
         anchors.right: parent.right
-        anchors.rightMargin: 16
+        anchors.rightMargin: 0
         anchors.verticalCenter: parent.verticalCenter
-        spacing: 8
+        spacing: 6
     }
 }

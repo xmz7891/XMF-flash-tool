@@ -1,8 +1,8 @@
 import QtQuick
 import XMF
 
-// Flat desktop panel with a dark "instrument" header bar: amber marker,
-// light title text and an optional right-hand hint. Sharp 3px corners.
+// Flat tool panel: 1px border, 4px panel radius, quiet section header with a
+// 2px amber marker. No glass, gradient or floating shadow.
 Rectangle {
     id: root
     radius: Theme.r8
@@ -17,7 +17,7 @@ Rectangle {
     property bool darkHeader: false
     property color accentColor: Theme.accent
     property real highlight: 0.0
-    property int titleHeight: 30
+    property int titleHeight: 28
     default property alias contentData: body.data
 
     Behavior on color {
@@ -48,16 +48,15 @@ Rectangle {
             anchors.left: parent.left
             anchors.right: parent.right
             height: 1
-            color: root.darkHeader ? "#1F1E1A" : Theme.divider
+            color: Theme.divider
         }
 
         Rectangle {
-            visible: root.darkHeader
             anchors.left: parent.left
             anchors.leftMargin: 10
             anchors.verticalCenter: parent.verticalCenter
-            width: 3
-            height: 14
+            width: 2
+            height: 12
             color: root.accentColor
         }
 
@@ -68,7 +67,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(parent.width * 0.42, implicitWidth)
             text: App.translate(root.hint, App.language)
-            color: root.darkHeader ? Theme.sectionMuted : Theme.textMuted
+            color: Theme.textMuted
             font.pixelSize: Theme.fs(10)
             elide: Text.ElideRight
             horizontalAlignment: Text.AlignRight
@@ -83,8 +82,8 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             width: Math.max(40, parent.width - anchors.leftMargin - 14
                             - (hintText.visible ? hintText.width + 10 : 0))
-            color: root.darkHeader ? Theme.sectionText : Theme.text
-            font.pixelSize: Theme.fs(12)
+            color: Theme.text
+            font.pixelSize: Theme.fs(11)
             font.weight: Font.DemiBold
             elide: Text.ElideRight
         }

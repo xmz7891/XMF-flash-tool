@@ -1,7 +1,7 @@
 import QtQuick
 import XMF
 
-// Industrial push button: sharp 2px corners, amber primary, dense heights.
+// Tool push button: 3px corners, flat hover, amber primary only.
 Item {
     id: root
 
@@ -16,10 +16,7 @@ Item {
 
     implicitHeight: small ? 26 : 30
     implicitWidth: row.implicitWidth + (small ? 22 : 30)
-    opacity: enabled ? 1 : 0.45
-    scale: mouse.pressed && enabled ? 0.965 : (mouse.containsMouse && enabled ? 1.012 : 1.0)
-    transformOrigin: Item.Center
-    Behavior on scale { NumberAnimation { duration: Theme.durFast; easing.type: Easing.OutCubic } }
+    opacity: enabled ? 1 : 0.4
 
     Rectangle {
         id: bg
@@ -33,7 +30,7 @@ Item {
             if (root.kind === 2)
                 return mouse.containsMouse ? (root.onDark ? "#3B372E" : Theme.panelHover) : "transparent"
             if (root.onDark)
-                return mouse.containsMouse ? "#3B372E" : "transparent"
+                return mouse.containsMouse ? Theme.alpha(Theme.text, 0.09) : "transparent"
             return mouse.containsMouse ? (mouse.pressed ? Theme.panelAlt : Theme.panelHover) : Theme.panel
         }
         border.width: root.kind === 2 || root.onDark ? 0 : 1

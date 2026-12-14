@@ -9,7 +9,7 @@
 高通 9008 / 联发科 / 紫光展锐 / 瑞芯微 / 全志 / 晶晨  
 Fastboot · Recovery · EDL · Root · 镜像处理 · 固件资源
 
-[![Release](https://img.shields.io/badge/release-v0.7.3-e8a33d?style=flat-square)](https://github.com/xmz7891/XMF-flash-tool/releases/latest)
+[![Release](https://img.shields.io/badge/release-v0.8.0-e8a33d?style=flat-square)](https://github.com/xmz7891/XMF-flash-tool/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20x64%20%7C%20Linux%20experimental-4a443b?style=flat-square)]()
 [![Qt](https://img.shields.io/badge/Qt-6.8.3-41cd52?style=flat-square)](https://www.qt.io/)
 [![C++](https://img.shields.io/badge/C%2B%2B-20-00599c?style=flat-square)]()
@@ -22,11 +22,11 @@ Fastboot · Recovery · EDL · Root · 镜像处理 · 固件资源
 
 </div>
 
-![XMF Flash Tool](docs/screenshots/page0-0.5.png)
+![XMF Flash Tool](docs/screenshots/page0-0.8.png)
 
 ---
 
-## 0.7.3 更新
+## 0.8.0 更新
 
 - 修复 **全志 A133 FEL 握手**：`AWUSBFEX` 被误判为 `AWUS` ACK 导致 32B 版本包被丢弃
 - FEL_VERSION 严格按 sunxi-tools 顺序执行，并完整消费 trailing ACK / status
@@ -48,6 +48,16 @@ Fastboot · Recovery · EDL · Root · 镜像处理 · 固件资源
 | Allwinner | FEL | FEL 握手、内存读写、执行、A133 修复 |
 | Amlogic | USB Burning | WorldCup / ADNL、`.img` 解析/解包/重打包、update.exe |
 | 通用 | Fastboot / Recovery / ADB | 分区刷写、sideload、应用管理、文件传输、Root |
+
+### 界面 0.8
+
+0.8 对界面做了克制化重构，**刷机流程、页面入口和按钮语义不变**：
+
+- 工具库 / 安卓工具从三列卡片改为高密度列表
+- 面板圆角统一到 4px、控件 3px，单一琥珀主色，去掉玻璃和发光
+- 页面标题、面板标题、按钮、侧栏统一为桌面工具风格
+- 浅色模式侧栏不再固定深色
+- MTK Client 页有实时日志
 
 ## 主要功能
 
@@ -115,11 +125,11 @@ Fastboot · Recovery · EDL · Root · 镜像处理 · 固件资源
 
 | 工具库 | 安卓工具 |
 | --- | --- |
-| ![tools](docs/screenshots/page2-0.5.png) | ![android](docs/screenshots/page3-0.5.png) |
+| ![tools](docs/screenshots/page2-0.8.png) | ![android](docs/screenshots/page3-0.8.png) |
 
-| 9008 引导选择 | 专业工作台 |
+| MTK Client 深刷 | 设置 |
 | --- | --- |
-| ![loader](docs/screenshots/edl-loader-0.5.png) | ![pro](docs/screenshots/pro-0.5.png) |
+| ![mtkclient](docs/screenshots/mtkclient-0.8.png) | ![settings](docs/screenshots/settings-0.8.png) |
 
 ## 下载
 
@@ -127,8 +137,8 @@ Fastboot · Recovery · EDL · Root · 镜像处理 · 固件资源
 
 | 文件 | 说明 |
 | --- | --- |
-| `XMF-Flash-Tool-Setup-0.7.3.exe` | 安装包，按当前用户安装 |
-| `XMF-Flash-Tool-v0.7.3-full.zip` | 完整便携版，含随包可再分发驱动、adb/fastboot、官方工具、引导包 |
+| `XMF-Flash-Tool-Setup-0.8.0.exe` | 安装包，按当前用户安装 |
+| `XMF-Flash-Tool-v0.8.0-full.zip` | 完整便携版，含随包可再分发驱动、adb/fastboot、官方工具、引导包 |
 
 > full 包含随包提供的 Google / NVIDIA / Qualcomm 驱动和官方工具；MTK / 展锐 / 瑞芯微 / 全志驱动及 UsbDk 需按厂商或 MTKClient 文档自行安装。  
 > 内置 platform-tools 已替换为完整 Google Platform Tools（含 adb、fastboot、etc1tool、mke2fs 等）。  

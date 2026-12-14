@@ -108,3 +108,19 @@ s2 / s4 / s6 / s8 / s12 / s16 / s20 / s24
 - 专业工作台部分 Tab 内容仍偏少，大窗口内部留白
 - 引导选择器信息密度还可以继续简化
 - 原生系统对话框已不再使用；路径栏仍只读
+
+## 2026-12 tool-workspace direction (v0.8)
+
+Purpose: an operator console for flashing and device repair. The screen should read as a
+workbench: dense, flat, predictable, and quiet around the actual task. The one memorable
+thing is the live console/status strip; everything else steps back.
+
+Rules:
+- Flat panels with 1px borders and one 4px panel radius; controls 3-4px; no pill cards.
+- Amber is the only accent and is reserved for primary actions, selection, focus and progress.
+- No hover scale, bounce, glow, glass blur or decorative gradients.
+- The work surface is the largest area. Page headings are 18-20px, one line; section headers
+  are 11-12px with a 1px divider.
+- Use thin dividers and open rows instead of wrapping every group in an equal card.
+- The tool library is a dense list with a category rail, not a grid of web cards.
+- Logs, paths and IDs use monospace; long paths elide in the middle.

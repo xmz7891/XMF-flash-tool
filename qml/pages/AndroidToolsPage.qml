@@ -2,9 +2,8 @@ import QtQuick
 import QtQuick.Controls.Basic
 import XMF
 
-// Android tinkering shelf: card-first layout instead of a dense table.
-// Root / ADB / Fastboot / apps / scrcpy / TWRP / backup tools are grouped,
-// searchable and opened through the shared ToolSheet.
+// Android tools: compact group tabs + dense flat list. Grouping, search and
+// ToolSheet launch stay the same as the old shelf.
 Item {
     id: page
 
@@ -12,22 +11,14 @@ Item {
     property string search: ""
 
     readonly property var groups: [
-        { id: "all", name: "全部", icon: "grid-2x2", color: "#E8A33D",
-          desc: App.translate("所有安卓工具", App.language) },
-        { id: "root", name: "Root / 模块", icon: "key-round", color: "#34D399",
-          desc: "Magisk / KSU / APatch" },
-        { id: "adb", name: "ADB", icon: "terminal", color: "#38BDF8",
-          desc: App.translate("Shell / 文件 / 无线", App.language) },
-        { id: "fastboot", name: "Fastboot", icon: "zap", color: "#FB7185",
-          desc: App.translate("分区 / 解锁 / 槽位", App.language) },
-        { id: "apps", name: "应用管理", icon: "package", color: "#A78BFA",
-          desc: App.translate("冻结 / 提取 / 安装", App.language) },
-        { id: "scrcpy", name: "投屏", icon: "monitor-smartphone", color: "#22D3EE",
-          desc: App.translate("参数化 scrcpy", App.language) },
-        { id: "twrp", name: "TWRP", icon: "table", color: "#F2A93B",
-          desc: App.translate("分区读 / 写 / 擦", App.language) },
-        { id: "backup", name: "备份", icon: "save", color: "#84CC16",
-          desc: App.translate("媒体 / 通讯录 / Boot", App.language) }
+        { id: "all", name: "全部", icon: "list" },
+        { id: "root", name: "Root / 模块", icon: "key-round" },
+        { id: "adb", name: "ADB", icon: "terminal" },
+        { id: "fastboot", name: "Fastboot", icon: "zap" },
+        { id: "apps", name: "应用管理", icon: "package" },
+        { id: "scrcpy", name: "投屏", icon: "monitor-smartphone" },
+        { id: "twrp", name: "TWRP", icon: "table" },
+        { id: "backup", name: "备份", icon: "save" }
     ]
 
     function idOf(t) { return String(t.id || "") }
@@ -62,6 +53,16 @@ Item {
             if (matches(App.tools[i], g)) ++n
         return n
     }
+    function groupOf(t) {
+        for (let i = 1; i < groups.length; ++i)
+            if (matches(t, groups[i].id)) return groups[i].id
+        return "all"
+    }
+    function groupName(id) {
+        for (let i = 0; i < groups.length; ++i)
+            if (groups[i].id === id) return groups[i].name
+        return id
+    }
 
     readonly property var filtered: {
         const out = []
@@ -82,7 +83,7 @@ Item {
     Column {
         anchors.fill: parent
         anchors.topMargin: 4
-        spacing: 10
+        spacing: 8
 
         PageHeader {
             width: parent.width
@@ -95,86 +96,70 @@ Item {
                 placeholder: "搜索工具 / 模块 / 关键词"
                 onTextChanged: page.search = text
             }
-            Rectangle {
-                width: 92; height: 28; radius: 8
-                color: Theme.alpha(Theme.accent, 0.12)
-                border.width: 1
-                border.color: Theme.alpha(Theme.accent, 0.35)
-                Text {
-                    anchors.centerIn: parent
-                    text: App.language.startsWith("en")
-                          ? page.filtered.length + " tools"
-                          : page.filtered.length + " 个工具"
-                    color: Theme.accent
-                    font.pixelSize: Theme.fs(10)
-                }
+            Text {
+                width: 78
+                text: App.language.startsWith("en")
+                      ? page.filtered.length + " tools"
+                      : page.filtered.length + " 个工具"
+                color: Theme.textMuted
+                font.pixelSize: Theme.fs(10)
+                font.family: "Consolas"
+                horizontalAlignment: Text.AlignRight
+                anchors.verticalCenter: parent.verticalCenter
             }
         }
 
-        // category cards
+        // group tabs: compact underline tabs, not cards
         Flow {
             width: parent.width
-            spacing: 8
+            spacing: 2
 
             Repeater {
                 model: page.groups
                 delegate: Rectangle {
-                    width: Math.max(150, (parent.width - 7 * 8) / 8)
-                    height: 82
-                    radius: Theme.r14
-                    color: page.group === modelData.id ? Theme.alpha(modelData.color, 0.15)
-                                                       : (catMouse.containsMouse ? Theme.panelHover : Theme.panel)
-                    border.width: page.group === modelData.id ? 2 : 1
-                    border.color: page.group === modelData.id ? modelData.color
-                                                              : (catMouse.containsMouse ? Theme.borderStrong : Theme.border)
+                    width: Math.max(106, tabRow.implicitWidth + 22)
+                    height: 30
+                    radius: 2
+                    color: page.group === modelData.id ? Theme.panel
+                           : (tabMouse.containsMouse ? Theme.panelHover : "transparent")
+                    border.width: page.group === modelData.id ? 1 : 0
+                    border.color: Theme.border
+
+                    Rectangle {
+                        visible: page.group === modelData.id
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        height: 2
+                        color: Theme.accent
+                    }
 
                     Row {
-                        anchors.left: parent.left
-                        anchors.leftMargin: 12
-                        anchors.top: parent.top
-                        anchors.topMargin: 12
-                        spacing: 8
-                        Rectangle {
-                            width: 28; height: 28; radius: 8
-                            color: Theme.alpha(modelData.color, 0.16)
-                            IconImage {
-                                anchors.centerIn: parent
-                                name: modelData.icon
-                                size: 15
-                                tint: modelData.color
-                            }
+                        id: tabRow
+                        anchors.centerIn: parent
+                        spacing: 6
+                        IconImage {
+                            name: modelData.icon
+                            size: 13
+                            tint: page.group === modelData.id ? Theme.accent : Theme.textMuted
+                            anchors.verticalCenter: parent.verticalCenter
                         }
                         Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: modelData.name
-                            color: Theme.text
+                            text: App.translate(modelData.name, App.language)
+                            color: page.group === modelData.id ? Theme.text : Theme.textSub
                             font.pixelSize: Theme.fs(11)
-                            font.weight: Font.DemiBold
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        Text {
+                            text: page.countOf(modelData.id)
+                            color: Theme.textMuted
+                            font.pixelSize: Theme.fs(9)
+                            font.family: "Consolas"
+                            anchors.verticalCenter: parent.verticalCenter
                         }
                     }
-                    Text {
-                        anchors.left: parent.left
-                        anchors.leftMargin: 12
-                        anchors.top: parent.top
-                        anchors.topMargin: 48
-                        width: parent.width - 24
-                        text: modelData.desc
-                        color: Theme.textMuted
-                        font.pixelSize: Theme.fs(9)
-                        elide: Text.ElideRight
-                    }
-                    Text {
-                        anchors.right: parent.right
-                        anchors.rightMargin: 12
-                        anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 10
-                        text: page.countOf(modelData.id)
-                        color: modelData.color
-                        font.pixelSize: Theme.fs(10)
-                        font.weight: Font.DemiBold
-                    }
                     MouseArea {
-                        id: catMouse
+                        id: tabMouse
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
@@ -184,99 +169,128 @@ Item {
             }
         }
 
-        // tool cards (grid, never a table)
-        GridView {
-            id: grid
+        // dense list panel
+        Rectangle {
             width: parent.width
-            height: Math.max(120, parent.height - 170)
+            height: parent.height - 118
+            color: Theme.panel
+            border.width: 1
+            border.color: Theme.border
+            radius: Theme.r8
             clip: true
-            cellWidth: Math.max(250, Math.floor(width / 3))
-            cellHeight: 104
-            model: page.filtered
-            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
-            delegate: Item {
-                width: grid.cellWidth - 8
-                height: grid.cellHeight - 8
+            Rectangle {
+                id: listHeader
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                height: 28
+                color: Theme.panelAlt
 
-                Rectangle {
-                    anchors.fill: parent
-                    radius: Theme.r14
-                    color: toolMouse.containsMouse ? Theme.panelHover : Theme.panel
-                    border.width: 1
-                    border.color: toolMouse.containsMouse ? Theme.alpha(Theme.accent, 0.55) : Theme.border
+                Text { x: 14; anchors.verticalCenter: parent.verticalCenter; text: App.translate("名称 / 说明", App.language); color: Theme.textMuted; font.pixelSize: Theme.fs(10) }
+                Text { x: parent.width - 250; width: 96; anchors.verticalCenter: parent.verticalCenter; text: App.translate("分组", App.language); color: Theme.textMuted; font.pixelSize: Theme.fs(10) }
+                Text { x: parent.width - 140; width: 70; anchors.verticalCenter: parent.verticalCenter; text: App.translate("状态", App.language); color: Theme.textMuted; font.pixelSize: Theme.fs(10) }
+                Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.divider }
+            }
 
-                    Row {
-                        anchors.fill: parent
-                        anchors.margins: 12
-                        spacing: 10
+            ListView {
+                id: list
+                anchors.top: listHeader.bottom
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+                clip: true
+                model: page.filtered
+                ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
 
-                        Rectangle {
-                            width: 38; height: 38; radius: 10
-                            color: Theme.alpha(Theme.accent, 0.10)
-                            IconImage {
-                                anchors.centerIn: parent
-                                name: modelData.icon || "tool"
-                                size: 18
-                                tint: Theme.accent
-                            }
-                        }
-                        Column {
-                            width: parent.width - 52
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 4
-                            Row {
-                                width: parent.width
-                                spacing: 6
-                                Text {
-                                    width: parent.width - 60
-                                    text: modelData.name || modelData.id
-                                    color: Theme.text
-                                    font.pixelSize: Theme.fs(12)
-                                    font.weight: Font.DemiBold
-                                    elide: Text.ElideRight
-                                }
-                                Text {
-                                    visible: (modelData.maturity || 0) > 0
-                                    text: (modelData.maturity || 0) === 2 ? "开发中" : "Beta"
-                                    color: Theme.warning
-                                    font.pixelSize: Theme.fs(8)
-                                }
-                            }
-                            Text {
-                                width: parent.width
-                                text: modelData.desc || ""
-                                color: Theme.textMuted
-                                font.pixelSize: Theme.fs(9)
-                                elide: Text.ElideRight
-                            }
+                delegate: Rectangle {
+                    width: ListView.view.width
+                    height: 46
+                    color: rowMouse.containsMouse ? Theme.panelHover : "transparent"
+
+                    Rectangle {
+                        anchors.bottom: parent.bottom
+                        width: parent.width
+                        height: 1
+                        color: Theme.divider
+                        opacity: 1
+                    }
+
+                    IconImage {
+                        x: 14
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: modelData.icon || "tool"
+                        size: 14
+                        tint: rowMouse.containsMouse ? Theme.accent : Theme.textMuted
+                    }
+
+                    Column {
+                        x: 38
+                        width: parent.width - 38 - 250
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 2
+                        Text {
+                            width: parent.width
+                            text: App.translate(modelData.name, App.language) || modelData.id
+                            color: Theme.text
+                            font.pixelSize: Theme.fs(12)
+                            font.weight: Font.DemiBold
+                            elide: Text.ElideRight
                         }
                         Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: "›"
-                            color: toolMouse.containsMouse ? Theme.accent : Theme.textDim
-                            font.pixelSize: Theme.fs(20)
+                            width: parent.width
+                            text: modelData.desc || modelData.id
+                            color: Theme.textMuted
+                            font.pixelSize: Theme.fs(10)
+                            elide: Text.ElideRight
                         }
                     }
-                }
 
-                MouseArea {
-                    id: toolMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: sheet.open(modelData)
+                    Text {
+                        x: parent.width - 250
+                        width: 96
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: App.translate(page.groupName(page.groupOf(modelData)), App.language)
+                        color: Theme.textSub
+                        font.pixelSize: Theme.fs(10)
+                        elide: Text.ElideRight
+                    }
+
+                    Text {
+                        x: parent.width - 140
+                        width: 70
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: App.translate(modelData.runnable === false ? "未接入" : "可运行", App.language)
+                        color: modelData.runnable === false ? Theme.textMuted : Theme.success
+                        font.pixelSize: Theme.fs(10)
+                    }
+
+                    Text {
+                        anchors.right: parent.right
+                        anchors.rightMargin: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "›"
+                        color: rowMouse.containsMouse ? Theme.accent : Theme.textMuted
+                        font.pixelSize: Theme.fs(17)
+                    }
+
+                    MouseArea {
+                        id: rowMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: sheet.open(modelData)
+                    }
                 }
             }
-        }
 
-        Text {
-            width: parent.width
-            visible: page.filtered.length === 0
-            text: App.translate("没有匹配的安卓工具，换个关键词试试。", App.language)
-            color: Theme.textMuted
-            font.pixelSize: Theme.fs(11)
-            horizontalAlignment: Text.AlignHCenter
+            EmptyState {
+                anchors.fill: parent
+                visible: page.filtered.length === 0
+                icon: "search"
+                title: App.translate("没有匹配的安卓工具", App.language)
+                text: App.translate("换个关键词，或切换到「全部」分组。", App.language)
+            }
         }
     }
 

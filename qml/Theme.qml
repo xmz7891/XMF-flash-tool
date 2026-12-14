@@ -22,67 +22,67 @@ QtObject {
     readonly property int spring: Easing.OutCubic
 
     // ---- window / surfaces -------------------------------------------------
-    readonly property color windowBg: darkMode ? "#1B1916" : "#E9E4DA"
-    readonly property color windowTint: darkMode ? "#FF1B1916" : "#FFE9E4DA"
-    readonly property color windowBorder: darkMode ? "#3E382F" : "#C7BDA9"
+    readonly property color windowBg: darkMode ? "#171614" : "#E8E5DE"
+    readonly property color windowTint: darkMode ? "#FF171614" : "#FFE9E4DA"
+    readonly property color windowBorder: darkMode ? "#3E382F" : "#C9C3B7"
 
-    readonly property color panel: darkMode ? "#24211D" : "#FAF7F0"
-    readonly property color panelAlt: darkMode ? "#2C2823" : "#F1ECE2"
-    readonly property color panelHover: darkMode ? "#3A342B" : "#F7EAD7"
-    readonly property color toolbar: darkMode ? "#26221C" : "#F4EEE2"
-    readonly property color sidebar: darkMode ? "#211F1A" : "#F0EBE1"
+    readonly property color panel: darkMode ? "#1F1E1B" : "#FAF9F6"
+    readonly property color panelAlt: darkMode ? "#262521" : "#F1EFEA"
+    readonly property color panelHover: darkMode ? "#31302B" : "#F5EBDD"
+    readonly property color toolbar: darkMode ? "#24231F" : "#F4F2ED"
+    readonly property color sidebar: darkMode ? "#1C1B18" : "#F0EEE9"
 
-    readonly property color border: darkMode ? "#4A443B" : "#D3CAB9"
-    readonly property color borderStrong: darkMode ? "#5D5547" : "#BEB29D"
-    readonly property color divider: darkMode ? "#3A342B" : "#DED5C5"
+    readonly property color border: darkMode ? "#373530" : "#D5D0C6"
+    readonly property color borderStrong: darkMode ? "#4A463E" : "#C0B9AA"
+    readonly property color divider: darkMode ? "#31302B" : "#E0DCD2"
 
     // ---- dark section header bars -----------------------------------------
-    readonly property color sectionBg: darkMode ? "#332F28" : "#2B2A26"
-    readonly property color sectionText: "#F5F0E6"
-    readonly property color sectionMuted: darkMode ? "#C9BFAE" : "#B9AE9A"
+    readonly property color sectionBg: darkMode ? "#25241F" : "#272622"
+    readonly property color sectionText: "#F3F0E9"
+    readonly property color sectionMuted: darkMode ? "#C2BCB0" : "#B8B1A4"
 
     // ---- text --------------------------------------------------------------
-    readonly property color text: darkMode ? "#F2ECE2" : "#24211C"
-    readonly property color textSub: darkMode ? "#C9BFAE" : "#5C5446"
-    readonly property color textMuted: darkMode ? "#9C9182" : "#8B8070"
+    readonly property color text: darkMode ? "#EDE8DE" : "#23211D"
+    readonly property color textSub: darkMode ? "#C2BCB0" : "#5A554B"
+    readonly property color textMuted: darkMode ? "#8F8A80" : "#827C71"
     readonly property color textOnAccent: "#FFFFFF"
 
     // ---- accent (industrial amber; primary actions only) -------------------
-    readonly property color accent: darkMode ? "#E8A33D" : "#D97706"
-    readonly property color accentHover: darkMode ? "#F2B755" : "#B45309"
-    readonly property color accentSoft: darkMode ? "#3A2E1E" : "#FBEFDC"
-    readonly property color selection: darkMode ? "#46351F" : "#F3E0C4"
+    readonly property color accent: darkMode ? "#D9A13D" : "#B96A0A"
+    readonly property color accentHover: darkMode ? "#E8B45A" : "#9A5208"
+    readonly property color accentSoft: darkMode ? "#33291A" : "#F8EFDF"
+    readonly property color selection: darkMode ? "#3A2F1F" : "#F0E2CC"
 
     // ---- status ------------------------------------------------------------
-    readonly property color success: darkMode ? "#8BC34A" : "#3F7D3A"
-    readonly property color warning: darkMode ? "#F0A35E" : "#C2410C"
-    readonly property color danger: darkMode ? "#E57373" : "#B3261E"
+    readonly property color success: darkMode ? "#7FA650" : "#3F743B"
+    readonly property color warning: darkMode ? "#D99A55" : "#B44312"
+    readonly property color danger: darkMode ? "#D46A63" : "#A62A23"
 
     // ---- legacy aliases ----------------------------------------------------
-    readonly property color accent2: darkMode ? "#3A342B" : "#E4D8C5"
+    readonly property color accent2: darkMode ? "#31302B" : "#E4DDD0"
     readonly property color bg0: windowBg
     readonly property color bg1: panel
     readonly property color glass: panel
     readonly property color glassHover: panelHover
     readonly property color glassStrong: panelAlt
-    readonly property color glassHighlight: darkMode ? "#14FFFFFF" : "#FFF8EC"
+    readonly property color glassHighlight: darkMode ? "#14FFFFFF" : "#FFF9EF"
     readonly property color borderAccent: accent
-    readonly property color qcom: darkMode ? "#E8A33D" : "#B45309"
-    readonly property color mtk: darkMode ? "#C9BFAE" : "#5C5446"
-    readonly property color sprd: darkMode ? "#C9BFAE" : "#6B6152"
-    readonly property color rk: darkMode ? "#E8A33D" : "#B45309"
-    readonly property color aw: darkMode ? "#C9BFAE" : "#5C5446"
+    readonly property color qcom: darkMode ? "#D9A13D" : "#9A5208"
+    readonly property color mtk: darkMode ? "#C2BCB0" : "#5A554B"
+    readonly property color sprd: darkMode ? "#C2BCB0" : "#655F54"
+    readonly property color rk: darkMode ? "#D9A13D" : "#9A5208"
+    readonly property color aw: darkMode ? "#C2BCB0" : "#5A554B"
 
     // ---- geometry ----------------------------------------------------------
-    readonly property int r22: 12
-    readonly property int r20: 12
-    readonly property int r18: 10
-    readonly property int r16: 10
-    readonly property int r14: 8
-    readonly property int r12: 8
-    readonly property int r10: 6
-    readonly property int r8: 4
-    readonly property int r6: 4
+    readonly property int r22: 6
+    readonly property int r20: 6
+    readonly property int r18: 4
+    readonly property int r16: 4
+    readonly property int r14: 4
+    readonly property int r12: 4
+    readonly property int r10: 3
+    readonly property int r8: 3
+    readonly property int r6: 3
     readonly property int pill: 999
     readonly property int pagePadding: 16
     // spacing scale (4px base)
