@@ -274,6 +274,14 @@ Not yet verified on hardware:
 - Unsupported containers fail with an explicit error
 - Disclaimer on first launch
 
+## Acknowledgments
+
+Thanks to the **GeekFlashTool (刷机匣)** team for curating and sharing the flashing resource packs.
+
+- Project: https://gitee.com/geekflashtool
+- The Qualcomm / MediaTek (and Unisoc) deep-flash resource packs under `data/packets` are curated and published by the GeekFlashTool team; copyright belongs to the GeekFlashTool team and the original authors.
+- XMF only integrates, verifies and invokes these packs. If any attribution or source notice is missing, please open an issue so we can correct it.
+
 ## License
 
 - Source: [MIT](LICENSE)
