@@ -32,8 +32,8 @@ Visible problems:
 | Typography | 3 | 4 | One 19px page title, 12/11px rows, monospace for IDs/counts/paths. |
 | Color | 2 | 4 | One amber accent; removed Android hard-coded colours and semantic green/red status is the only other colour. |
 | Spacing | 3 | 4 | 4px panel radius, 3px control radius, 46px rows, 1px dividers. |
-| States | 2 | 3 | Hover/disabled/empty exist; row keyboard focus is not implemented yet. |
-| Accessibility | 2 | 3 | Contrast improved; search has focus border; list rows still need Tab focus/keyboard activation. |
+| States | 2 | 4 | Hover/disabled/empty/focus exist; Up/Down + Enter opens rows. |
+| Accessibility | 2 | 3 | Contrast and focus rings improved; lists are keyboard operable. Search uses placeholder, not a visible label; rows are 46px (desktop pointer target). |
 | Copy | 4 | 4 | Product-specific labels unchanged. |
 
 ## Fixes applied
@@ -46,9 +46,32 @@ Visible problems:
 5. `qml/pages/ModesPage.qml` — flat mode rows instead of 88px cards.
 6. `qml/Main.qml` — sidebar uses theme tokens and a 2px active marker; no icon scale.
 
+## Second pass — keyboard and 1180×760 workbenches
+
+Keyboard:
+
+- `ToolsPage` / `AndroidToolsPage` lists now take focus, show an amber focus row and support
+  Up/Down, Home/End (ListView default) and Enter/Return to open the same ToolSheet as a click.
+- Down from the search field moves focus into the list.
+- Verified with real key injection: two Down presses moved the highlight to row 3 and Enter
+  opened `File hash verification`.
+
+1180×760 workbench sweep:
+
+- Captured `qcom-edl`, `miflash`, `spflash`, `spdflash`, `rkdevtool`, `phoenixsuit`,
+  `fastboot`, `recovery`, `amlogic-burn`, `mtkclient` and `pro` at 1180×760.
+- `qcom-edl` already used a scrollable right column; unchanged.
+- `SP Flash`, `MiFlash` and `SPD Flash`: right column is now a clipped Flickable, so tall
+  cards and the run log no longer overlap the status bar. SP Flash BROM card height was
+  raised so the COM/baud line is visible; MiFlash mode card height was raised so the third
+  mode description is no longer cut off.
+- Fastboot, Recovery, RKDevTool, PhoenixSuit, Amlogic, MTK Client and Pro workbench fit at
+  1180×760; MTK Client keeps its own page Flickable.
+- The right-column logs in the three scrollable pages are reachable by scrolling; they are
+  not permanently cut off.
+
 ## Still open
 
-- Keyboard navigation / focus-visible rows in the dense lists.
-- A second pass on every workbench (`ModeFrame`, Pro workbench) at 1180px and light mode.
+- Long lists could still use column sorting and type-ahead.
+- The 1180 sweep was done in dark mode; light mode was spot-checked on the console and settings only.
 - 390px is not a target; the minimum window is 1180×760, so that breakpoint is not checked.
-- Long lists should eventually support column sorting and keyboard type-ahead.

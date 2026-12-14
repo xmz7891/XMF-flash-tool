@@ -70,6 +70,7 @@ Item {
                 width: 230
                 placeholder: "搜索名称、说明、格式"
                 onTextChanged: page.search = text
+                onDownPressed: list.forceActiveFocus()
             }
             AppButton {
                 text: page.onlyRunnable ? "仅可运行 ✓" : "仅可运行"
@@ -198,13 +199,35 @@ Item {
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
                     clip: true
+                    focus: true
+                    activeFocusOnTab: true
+                    keyNavigationEnabled: true
                     model: page.filtered
+                    currentIndex: 0
                     ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+
+                    onCountChanged: {
+                        if (currentIndex >= count)
+                            currentIndex = Math.max(0, count - 1)
+                    }
+                    Keys.onReturnPressed: {
+                        if (currentIndex >= 0 && currentIndex < page.filtered.length)
+                            sheet.open(page.filtered[currentIndex])
+                        event.accepted = true
+                    }
+                    Keys.onEnterPressed: {
+                        if (currentIndex >= 0 && currentIndex < page.filtered.length)
+                            sheet.open(page.filtered[currentIndex])
+                        event.accepted = true
+                    }
 
                     delegate: Rectangle {
                         width: ListView.view.width
                         height: 46
-                        color: rowMouse.containsMouse ? Theme.panelHover : "transparent"
+                        color: list.activeFocus && list.currentIndex === index ? Theme.selection
+                               : (rowMouse.containsMouse ? Theme.panelHover : "transparent")
+                        border.width: list.activeFocus && list.currentIndex === index ? 1 : 0
+                        border.color: Theme.accent
 
                         Rectangle {
                             anchors.bottom: parent.bottom
@@ -277,7 +300,11 @@ Item {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: sheet.open(modelData)
+                            onClicked: {
+                                list.currentIndex = index
+                                list.forceActiveFocus()
+                                sheet.open(modelData)
+                            }
                         }
                     }
                 }
@@ -293,5 +320,6 @@ Item {
         }
     }
 
+    Component.onCompleted: list.forceActiveFocus()
     ToolSheet { id: sheet; anchors.fill: parent }
 }

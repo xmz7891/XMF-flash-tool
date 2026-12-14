@@ -199,9 +199,17 @@ Item {
                 Layout.preferredWidth: Math.max(300, Math.min(430, page.width * 0.27))
                 Layout.fillHeight: true
 
-                ColumnLayout {
+                Flickable {
                     anchors.fill: parent
-                    spacing: 12
+                    contentHeight: rightColumn.height
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+
+                    ColumnLayout {
+                        id: rightColumn
+                        width: parent.width
+                        spacing: 12
 
                     ModeCard {
                         Layout.fillWidth: true
@@ -361,11 +369,12 @@ RowLayout {
                     ModeLog {
                         id: logBox
                         Layout.fillWidth: true
-                        Layout.fillHeight: true
+                        Layout.preferredHeight: 110
                         accentColor: page.modeColor
                         seedLines: [
                             { level: "info", message: "SPD Flash Tool 工作台已就绪，等待加载 PAC 固件" }
                         ]
+                    }
                     }
                 }
             }

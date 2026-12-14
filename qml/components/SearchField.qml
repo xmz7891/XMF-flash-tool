@@ -40,7 +40,12 @@ Rectangle {
         background: null
         padding: 0
         onAccepted: root.accepted()
+        Keys.onDownPressed: {
+            root.downPressed()
+            event.accepted = true
+        }
     }
 
     signal accepted()
+    signal downPressed()
 }

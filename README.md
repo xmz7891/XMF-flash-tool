@@ -58,6 +58,9 @@ Fastboot · Recovery · EDL · Root · 镜像处理 · 固件资源
 - 页面标题、面板标题、按钮、侧栏统一为桌面工具风格
 - 浅色模式侧栏不再固定深色
 - MTK Client 页有实时日志
+- 工具库 / 安卓列表支持键盘上下选择、Enter 打开，行焦点有琥珀描边
+- 1180×760 工作台第二轮：SP Flash / MiFlash / SPD 右侧改为可滚动列，修复模式说明和 BROM 状态被截断
+- 审计：`docs/UI_AUDIT_0.8.md`
 
 ## 主要功能
 

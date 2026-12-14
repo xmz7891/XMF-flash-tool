@@ -223,9 +223,17 @@ Item {
                 Layout.preferredWidth: Math.max(300, Math.min(420, page.width * 0.27))
                 Layout.fillHeight: true
 
-                ColumnLayout {
+                Flickable {
                     anchors.fill: parent
-                    spacing: 12
+                    contentHeight: rightColumn.height
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+
+                    ColumnLayout {
+                        id: rightColumn
+                        width: parent.width
+                        spacing: 12
 
                     ModeCard {
                         Layout.fillWidth: true
@@ -317,7 +325,7 @@ Item {
 
                     ModeCard {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: Math.max(120, Math.min(150, page.height * 0.18))
+                        Layout.preferredHeight: Math.max(136, Math.min(160, page.height * 0.18))
                         title: App.translate("BROM 状态", App.language)
                         icon: "cpu"
                         accentColor: page.modeColor
@@ -359,11 +367,12 @@ Item {
                     ModeLog {
                         id: logBox
                         Layout.fillWidth: true
-                        Layout.fillHeight: true
+                        Layout.preferredHeight: 110
                         accentColor: page.modeColor
                         seedLines: [
                             { level: "info", message: "SP Flash Tool 工作台已就绪，等待加载 scatter 分区表" }
                         ]
+                    }
                     }
                 }
             }

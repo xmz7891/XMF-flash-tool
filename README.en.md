@@ -58,6 +58,9 @@ A restrained desktop-tool refactor; **the flashing workflow, page entries and bu
 - Shared page headers, panel headers, buttons and sidebar restyled
 - Light-mode sidebar no longer forced dark
 - MTK Client page has a live run log
+- Tool Library / Android lists support keyboard Up/Down and Enter to open, with an amber focus row
+- 1180×760 workbench sweep: SP Flash / MiFlash / SPD right columns scroll; clipped mode descriptions and BROM status fixed
+- Audit: `docs/UI_AUDIT_0.8.md`
 
 ## Highlights
 

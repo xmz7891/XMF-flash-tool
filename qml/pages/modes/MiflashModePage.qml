@@ -242,13 +242,21 @@ Item {
                 Layout.preferredWidth: Math.max(300, Math.min(430, page.width * 0.27))
                 Layout.fillHeight: true
 
-                ColumnLayout {
+                Flickable {
                     anchors.fill: parent
-                    spacing: 12
+                    contentHeight: rightColumn.height
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
+
+                    ColumnLayout {
+                        id: rightColumn
+                        width: parent.width
+                        spacing: 12
 
                     ModeCard {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: Math.max(210, Math.min(280, page.height * 0.34))
+                        Layout.preferredHeight: Math.max(236, Math.min(300, page.height * 0.34))
                         title: App.translate("刷机模式", App.language)
                         icon: "sliders-horizontal"
                         accentColor: page.modeColor
@@ -365,7 +373,7 @@ Item {
 
                     ModeCard {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: Math.max(108, Math.min(140, page.height * 0.16))
+                        Layout.preferredHeight: Math.max(116, Math.min(150, page.height * 0.16))
                         title: App.translate("设备", App.language)
                         icon: "usb"
                         accentColor: page.modeColor
@@ -403,11 +411,12 @@ Item {
                     ModeLog {
                         id: logBox
                         Layout.fillWidth: true
-                        Layout.fillHeight: true
+                        Layout.preferredHeight: 110
                         accentColor: page.modeColor
                         seedLines: [
                             { level: "info", message: "MiFlash 工作台已就绪，等待加载线刷包" }
                         ]
+                    }
                     }
                 }
             }
