@@ -10,6 +10,8 @@ XMF Flash Tool 自身代码由本项目维护；随包分发的第三方组件�
 | Qt | 6.8.3 | LGPL v3（动态链接） | 界面、网络、SQL、SVG |
 | MinGW-w64 运行库 | GCC 13.1 | GPL + Runtime Exception | 编译器运行时 DLL |
 | miniz | 内置 | MIT | ZIP 解压（引导包 / 卡刷包） |
+| zlib | 1.3.1（`third_party/zlib`） | zlib License | DEFLATE / gzip / CRC32 / Adler32（替换自写实现） |
+| LZ4 | 1.10.0（`third_party/lz4`） | BSD-2-Clause | LZ4 block / modern frame（替换自写实现；legacy frame 为薄封装） |
 | zstd | 1.5.6 | BSD-3-Clause | `.zst` 镜像解压（`data/thirdparty/oss/zstd`） |
 
 ## Android 工具

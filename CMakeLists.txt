@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(XMF VERSION 0.8.0 LANGUAGES C CXX)
+project(XMF VERSION 0.8.1 LANGUAGES C CXX)
 
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 20)
@@ -25,6 +25,7 @@ qt_standard_project_setup(REQUIRES 6.5)
 # ---------------------------------------------------------------------------
 # Backend libraries (each lives in its own directory and is owned by one module)
 # ---------------------------------------------------------------------------
+add_subdirectory(third_party)       # vendored zlib (upstream)
 add_subdirectory(src/core)        # logging, tasks, utils, tool registry, settings
 add_subdirectory(src/packets)     # XMFPacket resource packages
 add_subdirectory(src/image)       # firmware / image file-format toolbox

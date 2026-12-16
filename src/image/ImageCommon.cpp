@@ -1,5 +1,7 @@
 #include "ImageCommon.h"
 
+#include <zlib.h>
+
 #include "core/Util.h"
 
 #include <QDir>
@@ -169,27 +171,22 @@ const std::array<quint32, 256>& crcTable()
 
 quint32 crc32Init()
 {
-    return 0xFFFFFFFFu;
+    return 0u;
 }
 
 quint32 crc32Update(quint32 state, const void* data, qsizetype length)
 {
-    const auto& table = crcTable();
-    const auto* p = static_cast<const quint8*>(data);
-    quint32 c = state;
-    for (qsizetype i = 0; i < length; ++i)
-        c = table[(c ^ p[i]) & 0xFFu] ^ (c >> 8);
-    return c;
+    return quint32(::crc32(uLong(state), static_cast<const Bytef*>(data), uInt(length)));
 }
 
 quint32 crc32Final(quint32 state)
 {
-    return state ^ 0xFFFFFFFFu;
+    return state;
 }
 
 quint32 crc32(const void* data, qsizetype length)
 {
-    return crc32Final(crc32Update(crc32Init(), data, length));
+    return crc32Update(crc32Init(), data, length);
 }
 
 quint32 crc32(const QByteArray& data)
@@ -199,22 +196,7 @@ quint32 crc32(const QByteArray& data)
 
 quint32 adler32Update(quint32 state, const void* data, qsizetype length)
 {
-    const auto* p = static_cast<const quint8*>(data);
-    quint32 a = state & 0xFFFFu;
-    quint32 b = (state >> 16) & 0xFFFFu;
-    constexpr quint32 kMod = 65521u;
-    qsizetype i = 0;
-    while (i < length) {
-        const qsizetype chunk = qMin<qsizetype>(length - i, 5552);
-        for (qsizetype k = 0; k < chunk; ++k) {
-            a += p[i + k];
-            b += a;
-        }
-        a %= kMod;
-        b %= kMod;
-        i += chunk;
-    }
-    return (b << 16) | a;
+    return quint32(::adler32(uLong(state), static_cast<const Bytef*>(data), uInt(length)));
 }
 
 quint32 adler32(const QByteArray& data)

@@ -30,6 +30,6 @@ add_library(gf_image STATIC
     AmlogicImage.cpp AmlogicImage.h
 )
 target_include_directories(gf_image PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
-target_link_libraries(gf_image PUBLIC gf_core Qt6::Core Qt6::Gui Qt6::Network)
+target_link_libraries(gf_image PUBLIC gf_core Qt6::Core Qt6::Gui Qt6::Network gf_zlib)
 
 # Unit tests live in src/image/tests/*.cpp and are picked up by tests/CMakeLists.txt.

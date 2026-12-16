@@ -26,6 +26,6 @@ add_library(gf_extras STATIC
 )
 target_include_directories(gf_extras PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_link_libraries(gf_extras PUBLIC
-    gf_core gf_image gf_device gf_usb
+    gf_core gf_image gf_device gf_usb gf_lz4
     Qt6::Core Qt6::Gui
 )

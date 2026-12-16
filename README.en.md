@@ -9,7 +9,7 @@
 Qualcomm 9008 / MediaTek / Unisoc / Rockchip / Allwinner / Amlogic  
 Fastboot · Recovery · EDL · Root · Image tooling · Firmware resources
 
-[![Release](https://img.shields.io/badge/release-v0.8.0-e8a33d?style=flat-square)](https://github.com/xmz7891/XMF-flash-tool/releases/latest)
+[![Release](https://img.shields.io/badge/release-v0.8.1-e8a33d?style=flat-square)](https://github.com/xmz7891/XMF-flash-tool/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20x64%20%7C%20Linux%20experimental-4a443b?style=flat-square)]()
 [![Qt](https://img.shields.io/badge/Qt-6.8.3-41cd52?style=flat-square)](https://www.qt.io/)
 [![C++](https://img.shields.io/badge/C%2B%2B-20-00599c?style=flat-square)]()
@@ -25,6 +25,14 @@ Fastboot · Recovery · EDL · Root · Image tooling · Firmware resources
 ![XMF Flash Tool](docs/screenshots/en-main-0.8.png)
 
 ---
+
+## What's new in 0.8.1
+
+- Fixed **Qualcomm 9008 reads stalling at "no ACK"**: a Firehose `<read>` ACK is normally just `<response value="ACK" rawmode="true" />`; the parser no longer requires `</data>` inside the ACK
+- Handles ACK + raw payload in the same transfer and `<data>`-wrapped ACKs
+- Replaced custom compression/checksums with upstream libraries: zlib 1.3.1 (DEFLATE / gzip / CRC32 / Adler32) and LZ4 1.10.0 (block / modern frame)
+- Updated stale QCOM, Allwinner FEL and firmware-tool test fixtures; added Samsung PIT parsing tests
+- Test baseline: 43 test classes, 512 passed, 0 failed, 1 skipped (network-dependent)
 
 ## What's new in 0.8.0
 
@@ -132,8 +140,8 @@ From [Releases](https://github.com/xmz7891/XMF-flash-tool/releases/latest):
 
 | File | Description |
 | --- | --- |
-| `XMF-Flash-Tool-Setup-0.8.0.exe` | Installer, per-user install |
-| `XMF-Flash-Tool-v0.8.0-full.zip` | Portable full build with redistributable drivers, adb/fastboot, vendor tools and packets |
+| `XMF-Flash-Tool-Setup-0.8.1.exe` | Installer, per-user install |
+| `XMF-Flash-Tool-v0.8.1-full.zip` | Portable full build with redistributable drivers, adb/fastboot, vendor tools and packets |
 
 > The full package includes only redistributable Google / NVIDIA / Qualcomm drivers; MediaTek / Unisoc / Rockchip / Allwinner drivers and UsbDk must be installed separately.  
 > Bundled platform-tools contains only adb / fastboot, not the full Android SDK.  

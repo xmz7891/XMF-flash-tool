@@ -119,9 +119,14 @@ private slots:
     void readSectorsGetsPayload()
     {
         gf::usb::MockTransport transport;
-        transport.queueRead(ackResponse());
         QByteArray payload(4096 * 2, '\x5A');
-        transport.queueRead(payload);
+        // readSectors() drains stale input before sending <read>; answer the
+        // command write itself like a programmer would.
+        transport.setWriteHook([&](const QByteArray& frame) -> QByteArray {
+            if (frame.contains("<read"))
+                return ackResponse() + payload;
+            return {};
+        });
         Client client(transport);
 
         QByteArray data;
@@ -133,8 +138,67 @@ private slots:
         const QString xml = QString::fromUtf8(transport.writes().first());
         QVERIFY(xml.contains(QStringLiteral("<read")));
         QVERIFY(xml.contains(QStringLiteral("start_sector=\"10\"")));
-        QVERIFY(xml.contains(QStringLiteral("num_sectors=\"2\"")));
+        QVERIFY(xml.contains(QStringLiteral("num_partition_sectors=\"2\"")));
         QVERIFY(xml.contains(QStringLiteral("SECTOR_SIZE_IN_BYTES=\"4096\"")));
+    }
+
+    void readSectorsHandlesDataWrappedAck()
+    {
+        gf::usb::MockTransport transport;
+        const QByteArray payload(4096 * 2, '\x6B');
+        transport.setWriteHook([&](const QByteArray& frame) -> QByteArray {
+            if (frame.contains("<read"))
+                return QByteArrayLiteral("<data><response value=\"ACK\" rawmode=\"true\" /></data>")
+                       + payload;
+            return {};
+        });
+        Client client(transport);
+
+        QByteArray data;
+        const Response response = client.readSectors(QStringLiteral("ufs"), 0, 34, 2, 4096, &data);
+        QVERIFY2(response.ok(), qPrintable(response.error));
+        QCOMPARE(data, payload);
+    }
+
+    void readSectorsIgnoresDataCloseInPayload()
+    {
+        gf::usb::MockTransport transport;
+        // A firmware image may start with bytes that look like XML close tags.
+        // The parser must stop at the ACK end, not at this payload text.
+        const QByteArray payload = QByteArrayLiteral("</data>") + QByteArray(4096 * 2 - 7, '\x5C');
+        transport.setWriteHook([&](const QByteArray& frame) -> QByteArray {
+            if (frame.contains("<read"))
+                return ackResponse() + payload;
+            return {};
+        });
+        Client client(transport);
+
+        QByteArray data;
+        const Response response = client.readSectors(QStringLiteral("ufs"), 0, 70, 2, 4096, &data);
+        QVERIFY2(response.ok(), qPrintable(response.error));
+        QCOMPARE(data, payload);
+    }
+
+    void readSectorsHandlesSplitWrappedAck()
+    {
+        gf::usb::MockTransport transport;
+        const QByteArray payload(4096 * 2, '\x6C');
+        // Force the <data> wrapper to close in the second transport read, with
+        // the payload following immediately. The parser must not treat the
+        // self-closing response as the end while the wrapper is still open.
+        const QByteArray reply = QByteArrayLiteral("<data><response value=\"ACK\" rawmode=\"true\" />")
+                                 + QByteArray(70 * 1024, ' ') + QByteArrayLiteral("</data>") + payload;
+        transport.setWriteHook([&](const QByteArray& frame) -> QByteArray {
+            if (frame.contains("<read"))
+                return reply;
+            return {};
+        });
+        Client client(transport);
+
+        QByteArray data;
+        const Response response = client.readSectors(QStringLiteral("ufs"), 0, 80, 2, 4096, &data);
+        QVERIFY2(response.ok(), qPrintable(response.error));
+        QCOMPARE(data, payload);
     }
 
     void programSectorsWritesPaddedChunks()
@@ -155,7 +219,7 @@ private slots:
         QVERIFY(xml.contains(QStringLiteral("<program")));
         QVERIFY(xml.contains(QStringLiteral("start_sector=\"100\"")));
         // 5000 bytes -> two 4096-byte sectors
-        QVERIFY(xml.contains(QStringLiteral("num_partial_sectors=\"2\"")));
+        QVERIFY(xml.contains(QStringLiteral("num_partition_sectors=\"2\"")));
         QCOMPARE(writes[1].size(), 8192);
         QVERIFY(writes[1].startsWith(file));
     }
@@ -183,7 +247,7 @@ private slots:
         const QString eraseXml = QString::fromUtf8(transport.writes()[0]);
         QVERIFY(eraseXml.contains(QStringLiteral("<erase")));
         QVERIFY(eraseXml.contains(QStringLiteral("start_sector=\"64\"")));
-        QVERIFY(eraseXml.contains(QStringLiteral("num_sectors=\"16\"")));
+        QVERIFY(eraseXml.contains(QStringLiteral("num_partition_sectors=\"16\"")));
 
         QVERIFY(client.power(QStringLiteral("reset")).ok());
         const QString powerXml = QString::fromUtf8(transport.writes()[1]);
@@ -230,7 +294,7 @@ private slots:
         QVERIFY(gf::qcom::firehose::buildConfigureXml(StorageConfig())
                     .contains(QStringLiteral("MemoryName=\"ufs\"")));
         QVERIFY(gf::qcom::firehose::buildReadXml(QStringLiteral("ufs"), 0, 1, 2, 4096)
-                    .contains(QStringLiteral("num_sectors=\"2\"")));
+                    .contains(QStringLiteral("num_partition_sectors=\"2\"")));
         QVERIFY(gf::qcom::firehose::buildEraseXml(QStringLiteral("ufs"), 0, 1, 2, 4096)
                     .contains(QStringLiteral("<erase")));
         QVERIFY(gf::qcom::firehose::buildPowerXml(QStringLiteral("off"))

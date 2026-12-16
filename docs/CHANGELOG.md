@@ -1,3 +1,19 @@
+## v0.8.1
+
+- 修复 Qualcomm Firehose `<read>` 只返回 `<response value="ACK" rawmode="true" />`（不带 `<data>`）时读取卡在“未收到 ACK”的问题；同时兼容 `<data>` 包装和 ACK 与 raw payload 同包到达
+- Firehose 读取不再在 raw payload 中搜索 `</data>`，避免镜像内容含 XML 结束标记时截断；支持 `<data>` 包装 ACK 跨多次读取
+- gzip 支持多成员拼接并拒绝尾部垃圾；LZ4 modern frame 截断时明确报错
+- 便携包 / Arch 包补发 zlib 与 LZ4 许可证文本
+- 修复 Firehose 读取测试与真实协议不一致的问题：`num_partition_sectors` 属性、`drainInput` 与预置 mock 回复冲突、QCOM 双 GPT 探测（4096/512）脚本
+- 重写全志 FEL 测试的 AWUS 应答脚本，按当前 AWUC 请求 + FEL_VERSION 顺序响应；修正版本包 fixture
+- 修正固件工具测试的 ID 白名单（amlogic / packets / oplus 也属于 firmware 分类）
+- 压缩/校验改用 GitHub 上游稳定实现：
+  - zlib 1.3.1（DEFLATE / gzip / CRC32 / Adler32），替换自写 DEFLATE 解码器与校验表
+  - LZ4 1.10.0（block / modern frame），替换自写 LZ4 block 编解码、modern frame 与 xxHash32；legacy frame 保留薄封装
+  - LZO1X / lzop 保留自写实现（上游 LZO 为 GPL，本项目为 MIT）
+- 新增 Samsung PIT 解析单元测试（此前完全无测试）
+- 测试基线：43 个测试类，512 通过，0 失败，1 跳过（需联网的测试）
+
 ## v0.8.0
 
 - UI 重构：工具库从三列卡片改为高密度列表，分类栏保留

@@ -100,6 +100,27 @@ private slots:
         QVERIFY(threw);
     }
 
+    void gzipConcatenatedMembers()
+    {
+        const QByteArray first = sampleData(1200, 21);
+        const QByteArray second = sampleData(550, 22);
+        const QByteArray joined = gf::img::compress::gzipCompress(first)
+                                   + gf::img::compress::gzipCompress(second);
+        QCOMPARE(gf::img::compress::gzipDecompress(joined), first + second);
+    }
+
+    void gzipRejectsTrailingGarbage()
+    {
+        const QByteArray gz = gf::img::compress::gzipCompress(sampleData(300, 23));
+        bool threw = false;
+        try {
+            gf::img::compress::gzipDecompress(gz + QByteArrayLiteral("junk"));
+        } catch (const std::exception&) {
+            threw = true;
+        }
+        QVERIFY(threw);
+    }
+
     void lzo1xRoundTrip_data()
     {
         QTest::addColumn<int>("size");

@@ -79,6 +79,8 @@ MinGW-w64 runtime
 Lucide icons (MIT) - https://lucide.dev
 Inter font (SIL OFL 1.1) - https://rsms.me/inter
 miniz (MIT) - https://github.com/richgel999/miniz
+zlib 1.3.1 (zlib License) - https://github.com/madler/zlib
+LZ4 1.10.0 (BSD-2-Clause) - https://github.com/lz4/lz4
 
 Bundled official vendor tools (optional backend, user-supplied):
   MiFlash (Xiaomi), SP Flash Tool (MediaTek), Unisoc Research Download (Unisoc)
@@ -92,6 +94,17 @@ GeekFlashPacket resource packages are provided by the user.
 MTKClient (GPLv3) - https://github.com/bkerler/mtkclient
 '@
 Set-Content -Path (Join-Path $appDir 'THIRD-PARTY-NOTICES.txt') -Value $licenses -Encoding UTF8
+
+# Vendored compression libraries are statically linked; ship their licence text.
+$licenseDir = Join-Path $appDir 'licenses'
+New-Item -ItemType Directory -Force -Path $licenseDir | Out-Null
+foreach ($item in @(
+        @{ src = 'third_party\zlib\LICENSE'; dst = 'zlib-LICENSE.txt' },
+        @{ src = 'third_party\lz4\LICENSE'; dst = 'lz4-LICENSE.txt' })) {
+    $srcPath = Join-Path $root $item.src
+    if (Test-Path $srcPath) { Copy-Item $srcPath (Join-Path $licenseDir $item.dst) -Force }
+    else { throw "Missing vendored licence: $srcPath" }
+}
 
 
 function Remove-PrivateArtifacts([string]$dir) {

@@ -20,7 +20,7 @@ target_include_directories(xmf_tests PRIVATE
 target_link_libraries(xmf_tests PRIVATE
     Qt6::Test Qt6::Core Qt6::Gui
     gf_core gf_image gf_packets gf_usb gf_device
-    gf_qcom gf_mtk gf_sprd gf_rk gf_aw
+    gf_qcom gf_mtk gf_sprd gf_rk gf_aw gf_samsung
     gf_extras gf_firmware gf_flows
 )
 add_test(NAME xmf_tests COMMAND xmf_tests)

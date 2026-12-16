@@ -119,6 +119,7 @@ private slots:
     void lz4RoundTrip();
     void lz4HandcraftedBlock();
     void lz4DetectFrames();
+    void lz4RejectsTruncatedFrames();
 
     // ---- ramdisk / boot 修补 ---------------------------------------------
     void patchRamdiskInjectsInit();
@@ -186,14 +187,41 @@ void TestExtras::lz4RoundTrip()
 
 void TestExtras::lz4HandcraftedBlock()
 {
-    // token 0x14: 1 literal + 8 bytes match at offset 1 -> "a" * 9
+    // Valid LZ4 block generated for "aaaaaaaaaaaabcdef": token 0x17 = 1 literal
+    // + 11-byte match at offset 1, then the required final literal-only sequence
+    // of 5 bytes. LZ4 blocks cannot end in a match and require the last 5 bytes
+    // to be literals; the previous fixture violated both rules.
     QByteArray block;
-    block.append(char(0x14));
+    block.append(char(0x17));
     block.append('a');
     block.append(char(0x01));
     block.append(char(0x00));
-    QCOMPARE(lz4::decompressBlock(block), QByteArray(9, 'a'));
-    QCOMPARE(lz4::decompress(block), QByteArray(9, 'a'));
+    block.append(char(0x50));
+    block.append(QByteArrayLiteral("bcdef"));
+    const QByteArray expected = QByteArray(12, 'a') + QByteArrayLiteral("bcdef");
+    QCOMPARE(lz4::decompressBlock(block), expected);
+    QCOMPARE(lz4::decompress(block), expected);
+}
+
+void TestExtras::lz4RejectsTruncatedFrames()
+{
+    const QByteArray payload = lcgData(300000);
+    const QByteArray modern = lz4::compress(payload, lz4::Frame::Modern);
+    bool threw = false;
+    try {
+        lz4::decompress(modern.left(modern.size() * 2 / 3));
+    } catch (const std::exception&) {
+        threw = true;
+    }
+    QVERIFY(threw);
+
+    threw = false;
+    try {
+        lz4::decompress(QByteArrayLiteral("\x04\x22\x4D\x18"));
+    } catch (const std::exception&) {
+        threw = true;
+    }
+    QVERIFY(threw);
 }
 
 void TestExtras::lz4DetectFrames()

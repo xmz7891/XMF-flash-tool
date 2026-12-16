@@ -28,11 +28,34 @@ void queueOpen(gf::usb::MockTransport& usb, const QByteArray& elf)
     usb.queueRead(ack()); // configure
 }
 
+
+/// Firehose readSectors drains stale input before sending <read>; a pre-queued
+/// ACK+payload would be discarded before it is used. Script replies are emitted
+/// on the command write itself, like a real programmer.
+class FirehoseScript {
+public:
+    void push(const QByteArray& chunk) { m_chunks.append(chunk); }
+
+    void install(gf::usb::MockTransport& usb)
+    {
+        usb.setWriteHook([this](const QByteArray&) -> QByteArray {
+            if (m_chunks.isEmpty())
+                return {};
+            return m_chunks.takeFirst();
+        });
+    }
+
+private:
+    QList<QByteArray> m_chunks;
+};
+
 /// Queues the GPT read issued by QcomSession::partitionTable() (64 KiB @ 4096).
-void queueGpt(gf::usb::MockTransport& usb)
+void queueGpt(FirehoseScript& script)
 {
-    usb.queueRead(ack());
-    usb.queueRead(flow_test::makeBootTableGpt(4096, 64 * 1024));
+    // partitionTable() probes both 4096- and 512-byte GPTs before choosing.
+    const QByteArray reply = ack() + flow_test::makeBootTableGpt(4096, 64 * 1024);
+    script.push(reply);
+    script.push(reply);
 }
 
 gf::flows::QcomOptions options()
@@ -53,11 +76,13 @@ private slots:
     {
         const QByteArray elf = flow_test::makeMinimalElf64();
         gf::usb::MockTransport usb;
+        FirehoseScript script;
         queueOpen(usb, elf);
-        queueGpt(usb);
+        queueGpt(script);
 
         gf::flows::QcomSession session(usb);
         session.open(elf, options());
+        script.install(usb);
         const gf::flows::PartitionTable& table = session.partitionTable();
         QVERIFY2(table.valid, qPrintable(table.error));
         QCOMPARE(table.platform, QStringLiteral("qcom"));
@@ -72,14 +97,15 @@ private slots:
     {
         const QByteArray elf = flow_test::makeMinimalElf64();
         gf::usb::MockTransport usb;
+        FirehoseScript script;
         queueOpen(usb, elf);
-        queueGpt(usb);
+        queueGpt(script);
         const QByteArray bootData(8 * 4096, '\x42');
-        usb.queueRead(ack());
-        usb.queueRead(bootData);
+        script.push(ack() + bootData);
 
         gf::flows::QcomSession session(usb);
         session.open(elf, options());
+        script.install(usb);
         session.partitionTable();
         QCOMPARE(session.readPartition(QStringLiteral("boot")), bootData);
     }
@@ -88,14 +114,15 @@ private slots:
     {
         const QByteArray elf = flow_test::makeMinimalElf64();
         gf::usb::MockTransport usb;
+        FirehoseScript script;
         queueOpen(usb, elf);
-        queueGpt(usb);
+        queueGpt(script);
         const QByteArray bootData(8 * 4096, '\x37');
-        usb.queueRead(ack());
-        usb.queueRead(bootData);
+        script.push(ack() + bootData);
 
         gf::flows::QcomSession session(usb);
         session.open(elf, options());
+        script.install(usb);
         gf::flows::QcomFirehoseIo io(session);
         QTemporaryDir dir;
         QVERIFY(dir.isValid());
@@ -112,16 +139,17 @@ private slots:
     {
         const QByteArray elf = flow_test::makeMinimalElf64();
         gf::usb::MockTransport usb;
+        FirehoseScript script;
         queueOpen(usb, elf);
-        queueGpt(usb);
+        queueGpt(script);
         // RMW read of the target sector, then program command ACK + data ACK.
-        usb.queueRead(ack());
-        usb.queueRead(QByteArray(4096, '\0'));
-        usb.queueRead(ack());
-        usb.queueRead(ack());
+        script.push(ack() + QByteArray(4096, '\0'));
+        script.push(ack());
+        script.push(ack());
 
         gf::flows::QcomSession session(usb);
         session.open(elf, options());
+        script.install(usb);
         session.partitionTable();
         const QByteArray image(4096, '\xAB');
         session.writePartition(QStringLiteral("boot"), image);
@@ -141,12 +169,14 @@ private slots:
     {
         const QByteArray elf = flow_test::makeMinimalElf64();
         gf::usb::MockTransport usb;
+        FirehoseScript script;
         queueOpen(usb, elf);
-        queueGpt(usb);
-        usb.queueRead(ack());
+        queueGpt(script);
+        script.push(ack());
 
         gf::flows::QcomSession session(usb);
         session.open(elf, options());
+        script.install(usb);
         session.erasePartition(QStringLiteral("boot"));
         bool sawErase = false;
         for (const auto& write : usb.writes()) {
@@ -160,18 +190,18 @@ private slots:
     {
         const QByteArray elf = flow_test::makeMinimalElf64();
         gf::usb::MockTransport usb;
+        FirehoseScript script;
         queueOpen(usb, elf);
-        queueGpt(usb);
-        // read misc (4096 bytes, RMW read for write, program ACK + data ACK)
-        usb.queueRead(ack());
-        usb.queueRead(QByteArray(4096, '\0'));
-        usb.queueRead(ack());
-        usb.queueRead(QByteArray(4096, '\0'));
-        usb.queueRead(ack());
-        usb.queueRead(ack());
+        queueGpt(script);
+        // read misc (4096 bytes), RMW read for write, program ACK + data ACK
+        script.push(ack() + QByteArray(4096, '\0'));
+        script.push(ack() + QByteArray(4096, '\0'));
+        script.push(ack());
+        script.push(ack());
 
         gf::flows::QcomSession session(usb);
         session.open(elf, options());
+        script.install(usb);
         session.partitionTable();
         session.setActiveSlot(QStringLiteral("b"));
 

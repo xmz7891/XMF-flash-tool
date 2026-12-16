@@ -321,11 +321,41 @@ Response Client::readSectors(const QString& storageType, int physicalPartition,
         const int tagEnd = accumulated.indexOf('>', responseAt);
         if (tagEnd < 0)
             continue;
-        const int dataEnd = accumulated.indexOf("</data>", tagEnd);
-        if (dataEnd < 0)
-            continue;
-        const QByteArray packet = accumulated.left(dataEnd + 7);
-        rawPrefix = accumulated.mid(dataEnd + 7);
+        // A rawmode ACK is normally just <response ... /> (optionally wrapped
+        // in <data>...</data>); the raw payload follows immediately and is not
+        // inside the XML. Decide from the XML structure before responseAt
+        // whether a <data> wrapper is open: never scan the binary payload for
+        // </data>, because firmware images can contain those bytes.
+        const int dataOpenAt = accumulated.lastIndexOf("<data", responseAt);
+        const int dataClosedBefore = accumulated.lastIndexOf("</data>", responseAt);
+        const bool wrapped = dataOpenAt >= 0 && dataOpenAt > dataClosedBefore;
+
+        int packetEnd = -1;
+        if (wrapped) {
+            // Wait for the wrapper to close; the ACK may be split right before
+            // </data>, so keep reading until it arrives.
+            const int dataEnd = accumulated.indexOf("</data>", tagEnd);
+            if (dataEnd < 0)
+                continue;
+            packetEnd = dataEnd + 7;
+        } else {
+            int lastNonSpace = tagEnd - 1;
+            while (lastNonSpace > responseAt
+                   && (accumulated[lastNonSpace] == ' ' || accumulated[lastNonSpace] == '\t'
+                       || accumulated[lastNonSpace] == '\r' || accumulated[lastNonSpace] == '\n')) {
+                --lastNonSpace;
+            }
+            if (lastNonSpace >= responseAt && accumulated[lastNonSpace] == '/') {
+                packetEnd = tagEnd + 1;
+            } else {
+                const int responseEnd = accumulated.indexOf("</response>", tagEnd);
+                if (responseEnd < 0)
+                    continue;
+                packetEnd = responseEnd + 11;
+            }
+        }
+        const QByteArray packet = accumulated.left(packetEnd);
+        rawPrefix = accumulated.mid(packetEnd);
         response = parseResponseXml(QString::fromUtf8(packet));
         for (const auto& log : response.logs)
             m_reporter.debug(QStringLiteral("Firehose ← %1").arg(log));

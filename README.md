@@ -9,7 +9,7 @@
 高通 9008 / 联发科 / 紫光展锐 / 瑞芯微 / 全志 / 晶晨  
 Fastboot · Recovery · EDL · Root · 镜像处理 · 固件资源
 
-[![Release](https://img.shields.io/badge/release-v0.8.0-e8a33d?style=flat-square)](https://github.com/xmz7891/XMF-flash-tool/releases/latest)
+[![Release](https://img.shields.io/badge/release-v0.8.1-e8a33d?style=flat-square)](https://github.com/xmz7891/XMF-flash-tool/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20x64%20%7C%20Linux%20experimental-4a443b?style=flat-square)]()
 [![Qt](https://img.shields.io/badge/Qt-6.8.3-41cd52?style=flat-square)](https://www.qt.io/)
 [![C++](https://img.shields.io/badge/C%2B%2B-20-00599c?style=flat-square)]()
@@ -25,6 +25,14 @@ Fastboot · Recovery · EDL · Root · 镜像处理 · 固件资源
 ![XMF Flash Tool](docs/screenshots/page0-0.8.png)
 
 ---
+
+## 0.8.1 更新
+
+- 修复 **Qualcomm 9008 读取分区时卡在“未收到 ACK”**：Firehose `<read>` 的 ACK 通常只有 `<response value="ACK" rawmode="true" />`，不再强制要求 ACK 内出现 `<data>`
+- 兼容 ACK 与 raw payload 同包到达、`<data>` 包装 ACK 两种设备行为
+- 压缩/校验替换为 GitHub 上游稳定实现：zlib 1.3.1（DEFLATE / gzip / CRC32 / Adler32）与 LZ4 1.10.0（block / modern frame）
+- 修正 QCOM / 全志 FEL / 固件工具的过期测试脚本，新增 Samsung PIT 解析测试
+- 测试基线：43 个测试类，512 通过，0 失败，1 跳过（需联网）
 
 ## 0.8.0 更新
 
@@ -140,8 +148,8 @@ Fastboot · Recovery · EDL · Root · 镜像处理 · 固件资源
 
 | 文件 | 说明 |
 | --- | --- |
-| `XMF-Flash-Tool-Setup-0.8.0.exe` | 安装包，按当前用户安装 |
-| `XMF-Flash-Tool-v0.8.0-full.zip` | 完整便携版，含随包可再分发驱动、adb/fastboot、官方工具、引导包 |
+| `XMF-Flash-Tool-Setup-0.8.1.exe` | 安装包，按当前用户安装 |
+| `XMF-Flash-Tool-v0.8.1-full.zip` | 完整便携版，含随包可再分发驱动、adb/fastboot、官方工具、引导包 |
 
 > full 包含随包提供的 Google / NVIDIA / Qualcomm 驱动和官方工具；MTK / 展锐 / 瑞芯微 / 全志驱动及 UsbDk 需按厂商或 MTKClient 文档自行安装。  
 > 内置 platform-tools 已替换为完整 Google Platform Tools（含 adb、fastboot、etc1tool、mke2fs 等）。  

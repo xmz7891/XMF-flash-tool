@@ -30,6 +30,8 @@
 | 22 | [Qt 6 windeployqt](https://doc.qt.io/qt-6/windows-deployment.html) | 发布时复制 Qt 运行库 | `scripts/package.ps1`（windeployqt --qmldir --compiler-runtime） | 已使用 |
 | 23 | [刷机匣 GeekFlashTool](https://gitee.com/geekflashtool) | 高通 / 联发科 / 紫光展锐深度刷机资源包整理 | `data/packets`（资源包由刷机匣项目组整理发布，版权归其及原作者） | 已整合并致谢 |
 | 23 | [VC++ 运行库](https://learn.microsoft.com/cpp/windows/latest-supported-vc-redist) | Qt 运行库依赖 | 采用 MinGW-w64 工具链构建，随包附带 libgcc/libstdc++/winpthread，无需 VC++ Redist | 已规避 |
+| 24 | [zlib](https://github.com/madler/zlib) | DEFLATE / gzip / CRC32 / Adler32 稳定实现 | `third_party/zlib`，`src/image/Compression.cpp`、`ImageCommon.cpp` | 0.8.1 已替换自写实现 |
+| 25 | [LZ4](https://github.com/lz4/lz4) | LZ4 block / frame 编解码 | `third_party/lz4`，`src/extras/Lz4Codec.cpp` | 0.8.1 已替换自写 block / modern frame |
 
 ## 官方厂商工具（随包内置）
 

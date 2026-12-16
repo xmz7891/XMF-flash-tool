@@ -1,256 +1,12 @@
 #include "Compression.h"
 
-#include <QVector>
+#include <zlib.h>
 
 #include <cstring>
 
 namespace gf::img::compress {
 
 namespace {
-
-// ======================= DEFLATE (RFC 1951) 解码 =========================
-
-class BitReader {
-public:
-    explicit BitReader(const QByteArray& data, qsizetype pos = 0)
-        : m_data(data)
-        , m_pos(pos)
-    {
-    }
-
-    int bit()
-    {
-        if (m_bitCount == 0) {
-            if (m_pos >= m_data.size())
-                fail(QStringLiteral("deflate 数据提前结束"));
-            m_bitBuffer = quint8(m_data.at(m_pos++));
-            m_bitCount = 8;
-        }
-        const int value = m_bitBuffer & 1;
-        m_bitBuffer >>= 1;
-        --m_bitCount;
-        return value;
-    }
-
-    int bits(int count)
-    {
-        int value = 0;
-        for (int i = 0; i < count; ++i)
-            value |= bit() << i;
-        return value;
-    }
-
-    void alignToByte() { m_bitCount = 0; }
-    qsizetype bytePos() const { return m_pos; }
-    void skipBytes(qsizetype count) { m_pos += count; }
-    qsizetype remaining() const { return m_data.size() - m_pos; }
-
-private:
-    const QByteArray& m_data;
-    qsizetype m_pos = 0;
-    quint8 m_bitBuffer = 0;
-    int m_bitCount = 0;
-};
-
-struct Huffman {
-    int counts[16] = {};
-    QVector<int> symbols;
-
-    bool build(const QVector<int>& lengths)
-    {
-        for (int i = 0; i < 16; ++i)
-            counts[i] = 0;
-        for (int len : lengths) {
-            if (len < 0 || len > 15)
-                return false;
-            ++counts[len];
-        }
-        symbols.resize(int(lengths.size()));
-        symbols.fill(0);
-        if (counts[0] == int(lengths.size()))
-            return true; // 全部为空码表
-        int left = 1;
-        for (int len = 1; len < 16; ++len) {
-            left <<= 1;
-            left -= counts[len];
-            if (left < 0)
-                return false;
-        }
-        int offsets[16] = {};
-        for (int len = 1; len < 15; ++len)
-            offsets[len + 1] = offsets[len] + counts[len];
-        for (int i = 0; i < int(lengths.size()); ++i) {
-            if (lengths[i] != 0)
-                symbols[offsets[lengths[i]]++] = i;
-        }
-        return true;
-    }
-
-    int decode(BitReader& reader) const
-    {
-        int code = 0;
-        int first = 0;
-        int index = 0;
-        for (int len = 1; len <= 15; ++len) {
-            code |= reader.bit();
-            const int count = counts[len];
-            if (code - first < count)
-                return symbols[index + (code - first)];
-            index += count;
-            first += count;
-            first <<= 1;
-            code <<= 1;
-        }
-        return -1;
-    }
-};
-
-const int kLengthBase[29] = {3,  4,  5,  6,  7,  8,  9,  10, 11,  13,  15,  17,  19,  23, 27,
-                             31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258};
-const int kLengthExtra[29] = {0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2,
-                              2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0};
-const int kDistBase[30] = {1,    2,    3,    4,    5,    7,     9,     13,    17,   25,
-                           33,   49,   65,   97,   129,  193,   257,   385,   513,  769,
-                           1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577};
-const int kDistExtra[30] = {0, 0, 0, 0, 1, 1, 2, 2,  3,  3,  4,  4,  5,  5,  6,
-                            6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13};
-
-void buildFixedTrees(Huffman& lit, Huffman& dist)
-{
-    QVector<int> litLengths(288, 0);
-    for (int i = 0; i < 144; ++i)
-        litLengths[i] = 8;
-    for (int i = 144; i < 256; ++i)
-        litLengths[i] = 9;
-    for (int i = 256; i < 280; ++i)
-        litLengths[i] = 7;
-    for (int i = 280; i < 288; ++i)
-        litLengths[i] = 8;
-    if (!lit.build(litLengths))
-        fail(QStringLiteral("deflate 固定码表构建失败"));
-    QVector<int> distLengths(32, 5);
-    if (!dist.build(distLengths))
-        fail(QStringLiteral("deflate 固定距离码表构建失败"));
-}
-
-void decodeDynamicTrees(BitReader& reader, Huffman& lit, Huffman& dist)
-{
-    static const int kOrder[19] = {16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15};
-    const int hlit = reader.bits(5) + 257;
-    const int hdist = reader.bits(5) + 1;
-    const int hclen = reader.bits(4) + 4;
-    if (hlit > 286 || hdist > 30)
-        fail(QStringLiteral("deflate 动态码表数量非法"));
-
-    QVector<int> codeLengths(19, 0);
-    for (int i = 0; i < hclen; ++i)
-        codeLengths[kOrder[i]] = reader.bits(3);
-    Huffman codeTree;
-    if (!codeTree.build(codeLengths))
-        fail(QStringLiteral("deflate 码长码表非法"));
-
-    QVector<int> lengths(hlit + hdist, 0);
-    int index = 0;
-    while (index < hlit + hdist) {
-        const int symbol = codeTree.decode(reader);
-        if (symbol < 0)
-            fail(QStringLiteral("deflate 码长解码失败"));
-        if (symbol < 16) {
-            lengths[index++] = symbol;
-        } else if (symbol == 16) {
-            if (index == 0)
-                fail(QStringLiteral("deflate 重复码缺少前值"));
-            const int repeat = reader.bits(2) + 3;
-            if (index + repeat > hlit + hdist)
-                fail(QStringLiteral("deflate 码长重复越界"));
-            const int previous = lengths[index - 1];
-            for (int i = 0; i < repeat; ++i)
-                lengths[index++] = previous;
-        } else if (symbol == 17) {
-            const int repeat = reader.bits(3) + 3;
-            if (index + repeat > hlit + hdist)
-                fail(QStringLiteral("deflate 码长重复越界"));
-            index += repeat;
-        } else if (symbol == 18) {
-            const int repeat = reader.bits(7) + 11;
-            if (index + repeat > hlit + hdist)
-                fail(QStringLiteral("deflate 码长重复越界"));
-            index += repeat;
-        } else {
-            fail(QStringLiteral("deflate 码长符号非法"));
-        }
-    }
-    if (!lit.build(lengths.mid(0, hlit)))
-        fail(QStringLiteral("deflate 字面量码表非法"));
-    if (!dist.build(lengths.mid(hlit, hdist)))
-        fail(QStringLiteral("deflate 距离码表非法"));
-}
-
-QByteArray inflateData(const QByteArray& data)
-{
-    QByteArray out;
-    out.reserve(qMax<qsizetype>(data.size() * 2, 64));
-    BitReader reader(data);
-    bool last = false;
-    while (!last) {
-        last = reader.bit() == 1;
-        const int type = reader.bits(2);
-        if (type == 0) {
-            reader.alignToByte();
-            const qsizetype pos = reader.bytePos();
-            if (pos + 4 > data.size())
-                fail(QStringLiteral("deflate 存储块头被截断"));
-            const int len = quint8(data.at(pos)) | (quint8(data.at(pos + 1)) << 8);
-            const int nlen = quint8(data.at(pos + 2)) | (quint8(data.at(pos + 3)) << 8);
-            if (((len ^ 0xFFFF) & 0xFFFF) != nlen)
-                fail(QStringLiteral("deflate 存储块长度校验失败"));
-            if (pos + 4 + len > data.size())
-                fail(QStringLiteral("deflate 存储块数据被截断"));
-            out.append(data.mid(pos + 4, len));
-            reader.skipBytes(4 + len);
-            continue;
-        }
-        Huffman lit;
-        Huffman dist;
-        if (type == 1) {
-            buildFixedTrees(lit, dist);
-        } else if (type == 2) {
-            decodeDynamicTrees(reader, lit, dist);
-        } else {
-            fail(QStringLiteral("deflate 块类型非法：%1").arg(type));
-        }
-        while (true) {
-            const int symbol = lit.decode(reader);
-            if (symbol < 0)
-                fail(QStringLiteral("deflate 字面量解码失败"));
-            if (symbol < 256) {
-                out.append(char(symbol));
-                continue;
-            }
-            if (symbol == 256)
-                break;
-            const int lengthIndex = symbol - 257;
-            if (lengthIndex < 0 || lengthIndex >= 29)
-                fail(QStringLiteral("deflate 长度符号非法"));
-            const int length = kLengthBase[lengthIndex] + reader.bits(kLengthExtra[lengthIndex]);
-            const int distSymbol = dist.decode(reader);
-            if (distSymbol < 0 || distSymbol >= 30)
-                fail(QStringLiteral("deflate 距离符号非法"));
-            const qsizetype distance = kDistBase[distSymbol] + reader.bits(kDistExtra[distSymbol]);
-            if (distance <= 0 || distance > out.size())
-                fail(QStringLiteral("deflate 回溯距离越界：%1").arg(distance));
-            for (int i = 0; i < length; ++i)
-                out.append(out.at(out.size() - distance));
-        }
-    }
-    return out;
-}
-
-quint32 rd32be(const QByteArray& d, qsizetype at)
-{
-    return (quint32(quint8(d.at(at))) << 24) | (quint32(quint8(d.at(at + 1))) << 16) |
-           (quint32(quint8(d.at(at + 2))) << 8) | quint32(quint8(d.at(at + 3)));
-}
 
 quint32 rd32le(const QByteArray& d, qsizetype at)
 {
@@ -273,6 +29,12 @@ void append32be(QByteArray& out, quint32 v)
     out.append(char((v >> 8) & 0xFF));
     out.append(char(v & 0xFF));
 }
+quint32 rd32be(const QByteArray& d, qsizetype at)
+{
+    return (quint32(quint8(d.at(at))) << 24) | (quint32(quint8(d.at(at + 1))) << 16) |
+           (quint32(quint8(d.at(at + 2))) << 8) | quint32(quint8(d.at(at + 3)));
+}
+
 
 // ======================= LZO1X 解码 =======================================
 
@@ -329,21 +91,76 @@ bool isLzop(const QByteArray& data)
     return detect(data) == Format::Lzop;
 }
 
+namespace {
+
+[[noreturn]] void zlibFail(const QString& action, int code, const char* message)
+{
+    QString detail = message ? QString::fromUtf8(message) : QString();
+    if (detail.isEmpty())
+        detail = QStringLiteral("code %1").arg(code);
+    fail(QStringLiteral("%1：%2").arg(action, detail));
+}
+
+} // namespace
+
 QByteArray deflateRaw(const QByteArray& data, int level)
 {
-    // 空数据的合法 deflate 流（fixed Huffman、空块、结束符）。
-    if (data.isEmpty())
-        return QByteArray::fromHex("0300");
-    const QByteArray wrapped = qCompress(data, level);
-    // qCompress: [4 字节大端原始长度][2 字节 zlib 头][deflate 流][4 字节 adler32]
-    if (wrapped.size() < 10)
-        fail(QStringLiteral("deflate 压缩失败（Qt 返回值异常）"));
-    return wrapped.mid(6, wrapped.size() - 10);
+    z_stream stream{};
+    const int init = deflateInit2(&stream, qBound(0, level, 9), Z_DEFLATED, -15, 8,
+                                  Z_DEFAULT_STRATEGY);
+    if (init != Z_OK)
+        zlibFail(QStringLiteral("deflate 初始化失败"), init, nullptr);
+    stream.next_in = reinterpret_cast<Bytef*>(const_cast<char*>(data.constData()));
+    stream.avail_in = uInt(data.size());
+    QByteArray out;
+    char buffer[64 * 1024];
+    int result = Z_OK;
+    do {
+        stream.next_out = reinterpret_cast<Bytef*>(buffer);
+        stream.avail_out = sizeof(buffer);
+        result = deflate(&stream, Z_FINISH);
+        if (result != Z_OK && result != Z_STREAM_END) {
+            const int code = result;
+            const char* message = stream.msg;
+            deflateEnd(&stream);
+            zlibFail(QStringLiteral("deflate 压缩失败"), code, message);
+        }
+        out.append(buffer, int(sizeof(buffer) - stream.avail_out));
+    } while (result != Z_STREAM_END);
+    deflateEnd(&stream);
+    return out;
 }
 
 QByteArray inflateRaw(const QByteArray& data)
 {
-    return inflateData(data);
+    z_stream stream{};
+    const int init = inflateInit2(&stream, -15);
+    if (init != Z_OK)
+        zlibFail(QStringLiteral("inflate 初始化失败"), init, nullptr);
+    stream.next_in = reinterpret_cast<Bytef*>(const_cast<char*>(data.constData()));
+    stream.avail_in = uInt(data.size());
+    QByteArray out;
+    char buffer[64 * 1024];
+    for (;;) {
+        stream.next_out = reinterpret_cast<Bytef*>(buffer);
+        stream.avail_out = sizeof(buffer);
+        const int result = inflate(&stream, Z_NO_FLUSH);
+        out.append(buffer, int(sizeof(buffer) - stream.avail_out));
+        if (result == Z_STREAM_END)
+            break;
+        if (result != Z_OK) {
+            const int code = result;
+            const char* message = stream.msg;
+            inflateEnd(&stream);
+            zlibFail(QStringLiteral("deflate 数据解压失败"), code, message);
+        }
+        if (stream.avail_in == 0 && stream.avail_out != 0) {
+            inflateEnd(&stream);
+            fail(QStringLiteral("deflate 数据不完整"));
+        }
+    }
+    inflateEnd(&stream);
+    return out;
 }
 
 QByteArray gzipCompress(const QByteArray& data, int level)
@@ -364,55 +181,54 @@ QByteArray gzipCompress(const QByteArray& data, int level)
 
 QByteArray gzipDecompress(const QByteArray& data)
 {
-    QByteArray out;
-    qsizetype pos = 0;
     if (data.size() < 18)
         fail(QStringLiteral("gzip 数据太短"));
-    bool any = false;
-    while (pos + 18 <= data.size()) {
-        if (quint8(data.at(pos)) != 0x1F || quint8(data.at(pos + 1)) != 0x8B)
-            fail(QStringLiteral("不是 gzip 数据（magic 不匹配）"));
-        const quint8 method = quint8(data.at(pos + 2));
-        if (method != 8)
-            fail(QStringLiteral("gzip 压缩方式不受支持：%1").arg(method));
-        const quint8 flags = quint8(data.at(pos + 3));
-        qsizetype header = pos + 10;
-        if (flags & 0x04) { // FEXTRA
-            if (header + 2 > data.size())
-                fail(QStringLiteral("gzip FEXTRA 被截断"));
-            const int xlen = quint8(data.at(header)) | (quint8(data.at(header + 1)) << 8);
-            header += 2 + xlen;
+    z_stream stream{};
+    const int init = inflateInit2(&stream, 15 + 16);
+    if (init != Z_OK)
+        zlibFail(QStringLiteral("gzip 初始化失败"), init, nullptr);
+    stream.next_in = reinterpret_cast<Bytef*>(const_cast<char*>(data.constData()));
+    stream.avail_in = uInt(data.size());
+    QByteArray out;
+    out.reserve(qMax<qsizetype>(data.size() * 4, 4096));
+    char buffer[64 * 1024];
+    while (true) {
+        for (;;) {
+            stream.next_out = reinterpret_cast<Bytef*>(buffer);
+            stream.avail_out = sizeof(buffer);
+            const int result = inflate(&stream, Z_NO_FLUSH);
+            out.append(buffer, int(sizeof(buffer) - stream.avail_out));
+            if (result == Z_STREAM_END)
+                break;
+            if (result != Z_OK) {
+                const int code = result;
+                const char* message = stream.msg;
+                inflateEnd(&stream);
+                zlibFail(QStringLiteral("gzip 解压失败（数据可能损坏）"), code, message);
+            }
+            if (stream.avail_in == 0 && stream.avail_out != 0) {
+                inflateEnd(&stream);
+                fail(QStringLiteral("gzip 数据不完整"));
+            }
         }
-        if (flags & 0x08) { // FNAME
-            while (header < data.size() && quint8(data.at(header)) != 0)
-                ++header;
-            ++header;
+        if (stream.avail_in == 0)
+            break;
+        // Concatenated gzip members are legal (e.g. some tar.gz producers).
+        // Anything else after a complete member is trailing garbage.
+        const Bytef* next = stream.next_in;
+        const uInt available = stream.avail_in;
+        if (available < 2 || next[0] != 0x1F || next[1] != 0x8B) {
+            inflateEnd(&stream);
+            fail(QStringLiteral("gzip 尾部存在多余数据"));
         }
-        if (flags & 0x10) { // FCOMMENT
-            while (header < data.size() && quint8(data.at(header)) != 0)
-                ++header;
-            ++header;
+        if (inflateReset(&stream) != Z_OK) {
+            inflateEnd(&stream);
+            fail(QStringLiteral("gzip 多成员重置失败"));
         }
-        if (flags & 0x02) // FHCRC
-            header += 2;
-        if (header + 8 > data.size())
-            fail(QStringLiteral("gzip 头部被截断"));
-
-        // 找到成员结尾：用 inflateRaw 会自行忽略尾部多余字节，这里取到文件末尾再校验长度。
-        const QByteArray body = data.mid(header, data.size() - header - 8);
-        const QByteArray chunk = inflateData(body);
-        const quint32 expectCrc = rd32le(data, data.size() - 8);
-        const quint32 expectSize = rd32le(data, data.size() - 4);
-        if (crc32(chunk) != expectCrc)
-            fail(QStringLiteral("gzip CRC32 校验失败（数据可能损坏）"));
-        if ((quint64(chunk.size()) & 0xFFFFFFFFull) != expectSize)
-            fail(QStringLiteral("gzip 原始长度校验失败"));
-        out.append(chunk);
-        any = true;
-        pos = data.size(); // 不支持多成员拼接（少见），已消费完
+        stream.next_in = const_cast<Bytef*>(next);
+        stream.avail_in = available;
     }
-    if (!any)
-        fail(QStringLiteral("gzip 数据不完整"));
+    inflateEnd(&stream);
     return out;
 }
 

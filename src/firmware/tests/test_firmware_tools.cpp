@@ -37,7 +37,11 @@ private slots:
                 continue;
             ++firmwareTools;
             const QString id = tool.value(QStringLiteral("id")).toString();
-            QVERIFY(id.startsWith(QStringLiteral("firmware.")) || id.startsWith(QStringLiteral("miflash.")));
+            QVERIFY(id.startsWith(QStringLiteral("firmware."))
+                    || id.startsWith(QStringLiteral("miflash."))
+                    || id.startsWith(QStringLiteral("amlogic."))
+                    || id.startsWith(QStringLiteral("packets."))
+                    || id.startsWith(QStringLiteral("oplus.")));
             QVERIFY2(!ids.contains(id), qPrintable(QStringLiteral("重复 id: %1").arg(id)));
             ids.insert(id);
             QVERIFY(!tool.value(QStringLiteral("name")).toString().isEmpty());
