@@ -1,5 +1,6 @@
 #include "QcomTools.h"
 
+#include <QElapsedTimer>
 #include <QFileInfo>
 #include <QProcess>
 #include <QString>
@@ -89,7 +90,13 @@ FirehoseSession openFirehoseSession(const QVariantMap& options,
     }
     reporter.info(qcom::describeElf(elf));
 
+    if (flows::qcomReadBusy())
+        throw std::runtime_error("9008 工作台正在读取 GPT，请等待完成或先取消");
     reporter.progress(5, QStringLiteral("查找 9008 端口…"));
+    if (deviceOption(options).trimmed().isEmpty()
+        && proto::portsFor(ChipPlatform::Qualcomm).isEmpty()) {
+        throw std::runtime_error(proto::noDeviceMessage(ChipPlatform::Qualcomm).toStdString());
+    }
     QString qedlError;
     if (!qcom::bootstrapLoader(programmerPath, deviceOption(options), &qedlError))
         reporter.debug(QStringLiteral("qedl bootstrap skipped: %1").arg(qedlError));
@@ -502,7 +509,7 @@ void registerSaharaTools()
 
 QString qedlPath()
 {
-    return util::dataDir() + QStringLiteral("/thirdparty/qedl/qedl.exe");
+    return qcom::qedlExecutable();
 }
 
 void runQedl(TaskContext& ctx, const QStringList& args, const QString& title)
@@ -517,9 +524,17 @@ void runQedl(TaskContext& ctx, const QStringList& args, const QString& title)
     process.start(exe, args);
     if (!process.waitForStarted(5000))
         throw std::runtime_error("无法启动 qedl.exe");
+    QElapsedTimer timer;
+    timer.start();
+    constexpr qint64 kQedlToolTimeoutMs = 5 * 60 * 1000;
     while (!process.waitForFinished(500)) {
         ctx.checkCanceled();
         if (process.state() == QProcess::NotRunning) break;
+        if (timer.elapsed() > kQedlToolTimeoutMs) {
+            process.kill();
+            process.waitForFinished(1000);
+            throw std::runtime_error("qedl 执行超时（5 分钟）");
+        }
     }
     if (process.state() != QProcess::NotRunning) {
         process.kill();
@@ -537,6 +552,11 @@ void runQedl(TaskContext& ctx, const QStringList& args, const QString& title)
 
 void qedlGpt(TaskContext& ctx, const QVariantMap& options)
 {
+    if (flows::qcomReadBusy())
+        throw std::runtime_error("9008 工作台正在读取 GPT，请等待完成或先取消");
+    const QString explicitPort = options.value(QStringLiteral("port")).toString().trimmed();
+    if (explicitPort.isEmpty() && proto::portsFor(ChipPlatform::Qualcomm).isEmpty())
+        throw std::runtime_error(proto::noDeviceMessage(ChipPlatform::Qualcomm).toStdString());
     QStringList args;
     const QString loader = options.value(QStringLiteral("programmer")).toString().trimmed();
     if (!loader.isEmpty()) args << QStringLiteral("--loader") << loader;
@@ -549,6 +569,11 @@ void qedlGpt(TaskContext& ctx, const QVariantMap& options)
 
 void qedlDump(TaskContext& ctx, const QVariantMap& options)
 {
+    if (flows::qcomReadBusy())
+        throw std::runtime_error("9008 工作台正在读取 GPT，请等待完成或先取消");
+    const QString explicitPort = options.value(QStringLiteral("port")).toString().trimmed();
+    if (explicitPort.isEmpty() && proto::portsFor(ChipPlatform::Qualcomm).isEmpty())
+        throw std::runtime_error(proto::noDeviceMessage(ChipPlatform::Qualcomm).toStdString());
     const QString partition = options.value(QStringLiteral("partition")).toString().trimmed();
     const QString output = options.value(QStringLiteral("output")).toString().trimmed();
     if (partition.isEmpty() || output.isEmpty())
@@ -565,6 +590,8 @@ void qedlDump(TaskContext& ctx, const QVariantMap& options)
 
 void qcomPartitionsXml(TaskContext& ctx, const QVariantMap& options)
 {
+    if (flows::qcomReadBusy())
+        throw std::runtime_error("9008 工作台正在读取 GPT，请等待完成或先取消");
     const QString programmerPath = options.value(QStringLiteral("programmer")).toString().trimmed();
     const QString output = options.value(QStringLiteral("output")).toString().trimmed();
     if (output.isEmpty())

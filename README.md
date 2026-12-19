@@ -9,7 +9,7 @@
 高通 9008 / 联发科 / 紫光展锐 / 瑞芯微 / 全志 / 晶晨  
 Fastboot · Recovery · EDL · Root · 镜像处理 · 固件资源
 
-[![Release](https://img.shields.io/badge/release-v0.8.1-e8a33d?style=flat-square)](https://github.com/xmz7891/XMF-flash-tool/releases/latest)
+[![Release](https://img.shields.io/badge/release-v0.8.2-e8a33d?style=flat-square)](https://github.com/xmz7891/XMF-flash-tool/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20x64%20%7C%20Linux%20experimental-4a443b?style=flat-square)]()
 [![Qt](https://img.shields.io/badge/Qt-6.8.3-41cd52?style=flat-square)](https://www.qt.io/)
 [![C++](https://img.shields.io/badge/C%2B%2B-20-00599c?style=flat-square)]()
@@ -25,6 +25,14 @@ Fastboot · Recovery · EDL · Root · 镜像处理 · 固件资源
 ![XMF Flash Tool](docs/screenshots/page0-0.8.png)
 
 ---
+
+## 0.8.2 更新
+
+- 修复 **9008 点击“读取 GPT”后程序未响应/卡死**：qedl 无限等待、无端口仍启动 qedl、Firehose 读取阻塞 UI 线程
+- 9008 读取改到后台线程，状态和日志实时刷新；无端口时立即给出“未检测到 9008 端口”错误
+- 修复错误被折叠日志遮住的问题：失败原因同时显示在 GPT 卡片标题和通知里
+- **红米 K30S 至尊纪念版 / K30 Pro 等 LPDDR5 机型**：请选择「865全系(DDR5)」引导；DDR4 引导只用于 LPDDR4X 机型，选错会导致 9008 无响应
+- 测试基线：44 个测试类，516 通过，0 失败，1 跳过（需联网）
 
 ## 0.8.1 更新
 
@@ -148,8 +156,8 @@ Fastboot · Recovery · EDL · Root · 镜像处理 · 固件资源
 
 | 文件 | 说明 |
 | --- | --- |
-| `XMF-Flash-Tool-Setup-0.8.1.exe` | 安装包，按当前用户安装 |
-| `XMF-Flash-Tool-v0.8.1-full.zip` | 完整便携版，含随包可再分发驱动、adb/fastboot、官方工具、引导包 |
+| `XMF-Flash-Tool-Setup-0.8.2.exe` | 安装包，按当前用户安装 |
+| `XMF-Flash-Tool-v0.8.2-full.zip` | 完整便携版，含随包可再分发驱动、adb/fastboot、官方工具、引导包 |
 
 > full 包含随包提供的 Google / NVIDIA / Qualcomm 驱动和官方工具；MTK / 展锐 / 瑞芯微 / 全志驱动及 UsbDk 需按厂商或 MTKClient 文档自行安装。  
 > 内置 platform-tools 已替换为完整 Google Platform Tools（含 adb、fastboot、etc1tool、mke2fs 等）。  

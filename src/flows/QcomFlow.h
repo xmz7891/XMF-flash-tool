@@ -61,7 +61,8 @@ public:
     static QString memoryTypeFromPacket(const QString& packetId, const QString& modelName);
 
 private:
-    QByteArray readWithSectorSize(quint64 offset, quint64 size, quint32 sectorSize);
+    QByteArray readWithSectorSize(quint64 offset, quint64 size, quint32 sectorSize,
+                                  int timeoutMs = 120000);
     const PartitionInfo& requirePartition(const QString& name) const;
 
     usb::IUsbTransport& m_transport;
@@ -94,5 +95,10 @@ public:
 private:
     QcomSession& m_session;
 };
+
+/// Process-wide 9008 GPT-read guard: the workbench sets this while its async
+/// read owns the port, and other 9008 tools refuse to start instead of racing.
+bool qcomReadBusy();
+void setQcomReadBusy(bool busy);
 
 } // namespace gf::flows

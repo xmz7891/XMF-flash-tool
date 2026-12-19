@@ -306,6 +306,7 @@ Response Client::readSectors(const QString& storageType, int physicalPartition,
     Response response;
     const qint64 expected = qint64(numSectors) * sectorSize;
     while (true) {
+        m_reporter.checkCanceled();
         QByteArray chunk = m_rx;
         m_rx.clear();
         if (chunk.isEmpty())
@@ -364,8 +365,10 @@ Response Client::readSectors(const QString& storageType, int physicalPartition,
         break;
     }
 
+    m_reporter.checkCanceled();
     m_rx = rawPrefix;
     QByteArray data = readRawExact(expected, timeoutMs);
+    m_reporter.checkCanceled();
     // Some programmers send the XML ACK again immediately before the raw
     // payload (or leave a trailing ACK that the next read picks up). Strip any
     // complete leading XML response packet so a file never starts with `<?xml`.

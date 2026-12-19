@@ -17,7 +17,7 @@ set_target_properties(XMF PROPERTIES
 
 target_include_directories(XMF PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_link_libraries(XMF PRIVATE
-    Qt6::Core Qt6::Gui Qt6::Quick Qt6::QuickControls2 Qt6::Svg Qt6::Network Qt6::Sql
+    Qt6::Core Qt6::Gui Qt6::Quick Qt6::QuickControls2 Qt6::Svg Qt6::Network Qt6::Sql Qt6::Concurrent
     gf_core gf_image gf_packets gf_usb gf_device
     gf_qcom gf_mtk gf_sprd gf_rk gf_aw
     gf_extras gf_firmware gf_flows gf_samsung

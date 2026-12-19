@@ -143,6 +143,15 @@ QcomHandle openQcom(const QVariantMap& options, const proto::Reporter& reporter)
     flowOptions.maxPayloadBytes =
         proto::optionInt(options, QStringLiteral("max_payload"), 1024 * 1024);
 
+    if (qcomReadBusy())
+        throw std::runtime_error("9008 工作台正在读取 GPT，请等待完成或先取消");
+    // Fail before starting qedl on a missing device: qedl would otherwise wait
+    // for its full timeout and make the "读取 GPT" action look frozen.
+    if (deviceOption(options).trimmed().isEmpty()
+        && proto::portsFor(ChipPlatform::Qualcomm).isEmpty()) {
+        throw std::runtime_error(proto::noDeviceMessage(ChipPlatform::Qualcomm).toStdString());
+    }
+
     // Cold 9008: use the open-source qedl backend to upload the Sahara loader
     // before opening our Firehose transport. This is a no-op when already in
     // Firehose (qedl merely reads GPT and exits).

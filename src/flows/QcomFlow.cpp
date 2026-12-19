@@ -3,12 +3,32 @@
 #include "Util.h"
 #include "packets/PacketStore.h"
 #include "qcom/Elf.h"
+#include "usb/ProtocolSupport.h"
 
 #include <stdexcept>
+#include <atomic>
 #include <QRegularExpression>
 #include <QElapsedTimer>
 
 namespace gf::flows {
+
+namespace {
+std::atomic_bool& qcomBusyFlag()
+{
+    static std::atomic_bool flag{false};
+    return flag;
+}
+} // namespace
+
+bool qcomReadBusy()
+{
+    return qcomBusyFlag().load();
+}
+
+void setQcomReadBusy(bool busy)
+{
+    qcomBusyFlag().store(busy);
+}
 
 namespace {
 
@@ -83,6 +103,8 @@ void QcomSession::open(const QByteArray& programmer, const QcomOptions& options)
             config = cfg;
             m_options.memoryName = memory;
             return true;
+        } catch (const proto::Canceled&) {
+            throw;
         } catch (...) {
             return false;
         }
@@ -156,12 +178,16 @@ const PartitionTable& QcomSession::partitionTable()
         PartitionTable probe4;
         PartitionTable probe512;
         try {
-            probe4 = PartitionTable::fromGptData(readWithSectorSize(0, kGptProbeBytes, 4096),
+            probe4 = PartitionTable::fromGptData(readWithSectorSize(0, kGptProbeBytes, 4096, 20000),
                                                  QStringLiteral("qcom"), memory);
+        } catch (const proto::Canceled&) {
+            throw;
         } catch (const std::exception&) { probe4 = PartitionTable(); }
         try {
-            probe512 = PartitionTable::fromGptData(readWithSectorSize(0, kGptProbeBytes, 512),
+            probe512 = PartitionTable::fromGptData(readWithSectorSize(0, kGptProbeBytes, 512, 20000),
                                                    QStringLiteral("qcom"), memory);
+        } catch (const proto::Canceled&) {
+            throw;
         } catch (const std::exception&) { probe512 = PartitionTable(); }
         if (probe512.valid && (!probe4.valid || probe512.partitions.size() > probe4.partitions.size())) {
             table = probe512; storageSector = 512;
@@ -199,7 +225,8 @@ void QcomSession::refreshPartitionTable()
     partitionTable();
 }
 
-QByteArray QcomSession::readWithSectorSize(quint64 offset, quint64 size, quint32 sectorSize)
+QByteArray QcomSession::readWithSectorSize(quint64 offset, quint64 size, quint32 sectorSize,
+                                             int timeoutMs)
 {
     if (size == 0)
         return {};
@@ -209,7 +236,7 @@ QByteArray QcomSession::readWithSectorSize(quint64 offset, quint64 size, quint32
     const quint64 sectorCount = (total + sectorSize - 1) / sectorSize;
     QByteArray data;
     const auto response = m_firehose.readSectors(m_options.memoryName, 0, startSector, sectorCount,
-                                                 int(sectorSize), &data);
+                                                 int(sectorSize), &data, timeoutMs);
     ensureOk(response, QStringLiteral("Firehose 读取 0x%1").arg(offset, 0, 16));
     if (quint64(data.size()) < total) {
         throw std::runtime_error(

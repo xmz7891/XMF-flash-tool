@@ -16,7 +16,13 @@
 
 #include <QFile>
 #include <QFileInfo>
+#include <QFutureWatcher>
+#include <QMutex>
+#include <QPair>
+#include <QTimer>
+#include <QVector>
 #include <QXmlStreamReader>
+#include <QtConcurrent>
 
 namespace gf {
 
@@ -304,7 +310,35 @@ QVariantMap FirmwareWorkspace::loadRawprogramXml(const QString& path)
                       QStringLiteral("%1 个分区 · %2 字节扇区").arg(rows.size()).arg(sectorSize), rows);
 }
 
-QVariantMap FirmwareWorkspace::loadQcomPartitions(const QString& programmer, const QString& memory)
+namespace {
+
+QString logLevelName(proto::Reporter::Level level)
+{
+    switch (level) {
+    case proto::Reporter::Level::Debug:
+        return QStringLiteral("debug");
+    case proto::Reporter::Level::Info:
+        return QStringLiteral("info");
+    case proto::Reporter::Level::Warn:
+        return QStringLiteral("warning");
+    case proto::Reporter::Level::Error:
+        return QStringLiteral("error");
+    }
+    return QStringLiteral("info");
+}
+
+QString loaderHint(const QString& loaderPath, const QString& message)
+{
+    if (loaderPath.contains(QStringLiteral("865-ddr4"), Qt::CaseInsensitive)) {
+        return message
+               + QStringLiteral("；提示：红米 K30S 至尊 / K30 Pro 等 LPDDR5 机型请改用「865全系(DDR5)」引导，"
+                                "865(DDR4) 引导只适用于 LPDDR4X 机型");
+    }
+    return message;
+}
+
+QVariantMap readQcomPartitions(const QString& programmer, const QString& memory,
+                               const proto::Reporter& reporter)
 {
     const QString path = programmer.trimmed();
     if (path.isEmpty())
@@ -312,20 +346,43 @@ QVariantMap FirmwareWorkspace::loadQcomPartitions(const QString& programmer, con
     const QByteArray image = util::readFile(path);
     if (image.isEmpty())
         return emptyResult(QStringLiteral("无法读取 programmer：%1").arg(path));
+
+    reporter.checkCanceled();
+    // Fail fast when no 9008 port is present. Never run qedl / Firehose on a
+    // missing device: that is what used to freeze the GUI for ~45s in 0.8.1.
+    if (proto::portsFor(usb::ChipPlatform::Qualcomm).isEmpty()) {
+        const QString message = loaderHint(path, proto::noDeviceMessage(usb::ChipPlatform::Qualcomm));
+        reporter.error(message);
+        return emptyResult(message);
+    }
     try {
+        // Cold 9008: let the bundled qedl upload the Sahara loader first. It is
+        // bounded (120s process, qedl keeps its default 45s read timeout) and
+        // never runs without a port above;
+        // the native Firehose session below still handles devices that are
+        // already in Firehose if qedl fails.
+        reporter.status(QStringLiteral("qedl 预热 9008 Loader…"));
         QString qedlError;
-        qcom::bootstrapLoader(path, QString(), &qedlError);
-        auto transport = proto::openTransport(usb::ChipPlatform::Qualcomm, {}, {});
+        if (!qcom::bootstrapLoader(path, QString(), &qedlError,
+                                   [&reporter]() { return reporter.isCanceled(); }))
+            reporter.warn(QStringLiteral("qedl 引导跳过：%1").arg(qedlError));
+        reporter.checkCanceled();
+
+        reporter.status(QStringLiteral("打开 9008 端口…"));
+        auto transport = proto::openTransport(usb::ChipPlatform::Qualcomm, {}, reporter);
         if (!transport)
             return emptyResult(proto::noDeviceMessage(usb::ChipPlatform::Qualcomm));
         flows::QcomOptions options;
         if (!memory.trimmed().isEmpty())
             options.memoryName = memory.trimmed();
-        flows::QcomSession session(*transport);
+        flows::QcomSession session(*transport, reporter);
+        reporter.status(QStringLiteral("Sahara 握手并上传 Loader…"));
         session.open(image, options);
+        reporter.checkCanceled();
+        reporter.status(QStringLiteral("读取 GPT 分区表…"));
         const flows::PartitionTable table = session.partitionTable();
         if (!table.valid || table.partitions.isEmpty())
-            return emptyResult(QStringLiteral("设备未返回有效 GPT 分区表"));
+            return emptyResult(loaderHint(path, QStringLiteral("设备未返回有效 GPT 分区表")));
         QVariantList rows;
         for (const flows::PartitionInfo& part : table.partitions) {
             QVariantMap row = partitionRow(part.name, part.size, QStringLiteral("0x%1").arg(part.offset, 0, 16),
@@ -340,10 +397,107 @@ QVariantMap FirmwareWorkspace::loadQcomPartitions(const QString& programmer, con
                                      .arg(table.storageType.isEmpty() ? memory : table.storageType)
                                      .arg(rows.size())
                                      .arg(table.sectorSize);
+        reporter.info(QStringLiteral("GPT 读取完成：%1 个分区").arg(rows.size()));
         return resultWith(QStringLiteral("qcom"), QStringLiteral("Qualcomm GPT 分区表"), subtitle, rows);
+    } catch (const proto::Canceled&) {
+        reporter.warn(QStringLiteral("9008 读取已取消"));
+        return emptyResult(QStringLiteral("已取消 9008 读取"));
     } catch (const std::exception& error) {
-        return emptyResult(QString::fromUtf8(error.what()));
+        const QString message = loaderHint(path, QString::fromUtf8(error.what()));
+        reporter.error(message);
+        return emptyResult(message);
     }
+}
+
+} // namespace
+
+QVariantMap FirmwareWorkspace::loadQcomPartitions(const QString& programmer, const QString& memory)
+{
+    if (flows::qcomReadBusy())
+        return emptyResult(QStringLiteral("9008 正在读取 GPT，请稍候或先取消"));
+    return readQcomPartitions(programmer, memory, proto::Reporter::silent());
+}
+
+void FirmwareWorkspace::loadQcomPartitionsAsync(const QString& programmer, const QString& memory)
+{
+    if (m_qcomBusy) {
+        emit qcomLog(QStringLiteral("warning"), QStringLiteral("已有 9008 读取任务在运行，请等待完成"));
+        return;
+    }
+    m_qcomBusy = true;
+    emit qcomBusyChanged();
+    flows::setQcomReadBusy(true);
+    auto cancel = std::make_shared<std::atomic_bool>(false);
+    m_qcomCancelFlag = cancel;
+    emit qcomLog(QStringLiteral("info"), QStringLiteral("9008：开始读取 GPT（后台线程）…"));
+
+    // Worker threads never touch QObject state. Logs are appended to a shared,
+    // mutex-protected buffer and drained on the GUI thread by a timer; this
+    // avoids QPointer/QObject races when the window closes mid-read.
+    struct LogBuffer {
+        QMutex mutex;
+        QVector<QPair<QString, QString>> entries;
+    };
+    auto logs = std::make_shared<LogBuffer>();
+    auto* timer = new QTimer(this);
+    timer->setInterval(80);
+    const auto drain = [this, logs]() {
+        QVector<QPair<QString, QString>> batch;
+        {
+            QMutexLocker lock(&logs->mutex);
+            batch.swap(logs->entries);
+        }
+        for (const auto& entry : batch)
+            emit qcomLog(entry.first, entry.second);
+    };
+    connect(timer, &QTimer::timeout, this, drain);
+    timer->start();
+
+    auto* watcher = new QFutureWatcher<QVariantMap>(this);
+    connect(watcher, &QFutureWatcher<QVariantMap>::finished, this,
+            [this, watcher, timer, logs, drain]() {
+                timer->stop();
+                timer->deleteLater();
+                drain();
+                m_qcomBusy = false;
+                emit qcomBusyChanged();
+                m_qcomCancelFlag.reset();
+                flows::setQcomReadBusy(false);
+                QVariantMap result;
+                try {
+                    result = watcher->result();
+                } catch (const std::exception& error) {
+                    result = emptyResult(QStringLiteral("9008 读取异常：%1").arg(QString::fromUtf8(error.what())));
+                } catch (...) {
+                    result = emptyResult(QStringLiteral("9008 读取发生未知异常"));
+                }
+                watcher->deleteLater();
+                emit qcomPartitionsFinished(result);
+            });
+
+    watcher->setFuture(QtConcurrent::run([programmer, memory, cancel, logs]() {
+        const auto push = [logs](const QString& level, const QString& message) {
+            if (message.isEmpty())
+                return;
+            QMutexLocker lock(&logs->mutex);
+            logs->entries.append({level, message});
+        };
+        proto::Reporter reporter(
+            [push](int, const QString& status) { push(QStringLiteral("info"), status); },
+            [push](proto::Reporter::Level level, const QString& message) {
+                push(logLevelName(level), message);
+            },
+            [cancel]() { return cancel->load(); });
+        return readQcomPartitions(programmer, memory, reporter);
+    }));
+}
+
+void FirmwareWorkspace::cancelQcomRead()
+{
+    if (m_qcomCancelFlag)
+        m_qcomCancelFlag->store(true);
+    if (m_qcomBusy)
+        emit qcomLog(QStringLiteral("warning"), QStringLiteral("已请求取消 9008 读取…"));
 }
 
 QVariantMap FirmwareWorkspace::loadRkFirmware(const QString& path)

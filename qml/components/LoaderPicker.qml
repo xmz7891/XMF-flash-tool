@@ -20,6 +20,9 @@ Item {
     property string localPath: ""
     property string storage: "AUTO"
     property string auth: "NONE"
+    readonly property bool ddr4Warning: fromPacket
+        && String(selectedModel.name || "").indexOf("865") >= 0
+        && String(selectedModel.name || "").indexOf("DDR4") >= 0
 
     readonly property var storageOptions: ["AUTO", "EMMC", "UFS", "SPINOR", "NVME"]
     readonly property var authOptions: ["NONE", "Xiaomi", "Oneplus1", "Oneplus2", "Oneplus3", "OplusNew", "Nothing"]
@@ -368,6 +371,14 @@ Item {
                                   ? "资源包机型已锁定：存储类型 / 授权方案由资源包决定。"
                                   : "本地文件：可自由修改存储类型和授权方案。"
                             color: root.fromPacket ? Theme.warning : Theme.success
+                            font.pixelSize: Theme.fs(9)
+                            wrapMode: Text.Wrap
+                        }
+                        Text {
+                            visible: root.ddr4Warning
+                            width: parent.width
+                            text: "⚠ 红米 K30S 至尊 / K30 Pro 等 LPDDR5 机型请改选「865全系(DDR5)」；「DDR4」引导只用于 LPDDR4X 机型，选错会导致 9008 无响应。"
+                            color: Theme.warning
                             font.pixelSize: Theme.fs(9)
                             wrapMode: Text.Wrap
                         }

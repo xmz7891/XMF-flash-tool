@@ -3,6 +3,8 @@
 #include <QObject>
 #include <QVariantList>
 #include <QVariantMap>
+#include <atomic>
+#include <memory>
 #include <QString>
 
 namespace gf {
@@ -18,6 +20,7 @@ namespace gf {
 ///     address, file, region, checked, detail } ] }
 class FirmwareWorkspace : public QObject {
     Q_OBJECT
+    Q_PROPERTY(bool qcomBusy READ qcomBusy NOTIFY qcomBusyChanged)
 
 public:
     explicit FirmwareWorkspace(QObject* parent = nullptr);
@@ -39,10 +42,30 @@ public:
     /// Reads the GPT of a connected Qualcomm 9008 device through Firehose.
     Q_INVOKABLE QVariantMap loadQcomPartitions(const QString& programmer,
                                                const QString& memory = QStringLiteral("ufs"));
+    /// Same read, but on a worker thread. Emits qcomLog while running and
+    /// qcomPartitionsFinished exactly once when it finishes. QML must use this
+    /// instead of calling loadQcomPartitions directly, otherwise a slow or
+    /// absent 9008 device blocks the GUI thread.
+    Q_INVOKABLE void loadQcomPartitionsAsync(const QString& programmer,
+                                             const QString& memory = QStringLiteral("ufs"));
+    /// Requests cancellation of the running async 9008 read.
+    Q_INVOKABLE void cancelQcomRead();
+    bool qcomBusy() const { return m_qcomBusy; }
+
+signals:
+    void qcomBusyChanged();
+    void qcomPartitionsFinished(const QVariantMap& result);
+    void qcomLog(const QString& level, const QString& message);
+
+public:
     /// Parses a Rockchip RKFW/RKAF update image into the partition table.
     Q_INVOKABLE QVariantMap loadRkFirmware(const QString& path);
     /// Parses an Allwinner IMAGEWTY (PhoenixSuit) firmware image.
     Q_INVOKABLE QVariantMap loadAwFirmware(const QString& path);
+
+private:
+    bool m_qcomBusy = false;
+    std::shared_ptr<std::atomic_bool> m_qcomCancelFlag;
 };
 
 } // namespace gf

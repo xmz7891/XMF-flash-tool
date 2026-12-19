@@ -457,15 +457,28 @@ QList<PortInfo> enumerateFlashPorts()
             continue;
         port.vid = quint16(match.captured(1).toUShort(nullptr, 16));
         port.pid = quint16(match.captured(2).toUShort(nullptr, 16));
-        port.chipHint = chipHintForIds(port.vid, port.pid);
-        if (port.chipHint.isEmpty())
-            continue; // not one of the supported flashing chipsets
-
         const QString friendlyName = readStringProperty(devInfo, &devInfoData, SPDRP_FRIENDLYNAME);
         const QString deviceDesc = readStringProperty(devInfo, &devInfoData, SPDRP_DEVICEDESC);
         port.description = friendlyName.isEmpty() ? deviceDesc : friendlyName;
         if (port.description.isEmpty())
             port.description = QStringLiteral("USB 刷机设备");
+
+        port.chipHint = chipHintForIds(port.vid, port.pid);
+        if (port.chipHint.isEmpty()) {
+            // Some 9008 bindings use a vendor-specific VID/PID that is not in
+            // the table but still advertise themselves as QDLoader/9008. The
+            // port detector already treats those descriptions as Qualcomm;
+            // keep enumeration consistent so the 9008 workbench does not say
+            // "connected" and then fail with "no 9008 port".
+            const QString text = (port.description + QLatin1Char(' ') + deviceDesc).toLower();
+            if (text.contains(QStringLiteral("9008")) || text.contains(QStringLiteral("qdloader"))
+                || text.contains(QStringLiteral("qualcomm")) || text.contains(QStringLiteral("qcusb"))
+                || text.contains(QStringLiteral("qcser"))) {
+                port.chipHint = QStringLiteral("qcom-edl");
+            } else {
+                continue; // not one of the supported flashing chipsets
+            }
+        }
         port.portName = port.description;
         // Qualcomm 9008 can be bound to the Qualcomm USB serial driver and
         // expose a COM port (e.g. "Qualcomm HS-USB QDLoader 9008 (COM10)").
