@@ -1,3 +1,18 @@
+## v0.8.3
+
+- 修复 **刷机台分区列表点击后弹回顶部、双击无法选择镜像**：
+  - 选中/写文件不再整体替换 `ListView` 模型；改为原地更新 + `rowsRevision`，滚动位置保持，双击不再因 delegate 重建而失效
+  - 行内「选择…」增加独立点击区域；单击即可打开镜像选择器，选中文件后自动勾选该分区
+  - 列表文案改为「点击『选择…』或双击」
+- 修复 **文件/文件夹选择器打不开**：`AppFileDialog` / `AppFolderDialog` 之前把子项锚定到 `Overlay.overlay`（非父/兄弟项）且创建时 `parent` 为空，根节点尺寸为 0；改为完成时挂到 Overlay 并绑定尺寸，子项统一锚定 `parent`
+- 修复 **分区表行内操作被整行点击区挡住**：`ModePartitionTable` 的整行 MouseArea 移到内容行下方，QCOM/SP Flash 等页面的「选择文件 / 刷写」操作恢复可点；并暴露 `partitions` 属性
+- 修复 **检查更新一直显示“无法检查更新”**：
+  - 不再依赖会 403/限流的 `api.github.com`；改用 `https://github.com/xmz7891/XMF-flash-tool/releases/latest` 重定向并解析最终 tag
+  - 启用系统代理（`QNetworkProxyFactory::setUseSystemConfiguration(true)`）；失败时记录原因
+  - 旧逻辑在 API 403/限流/被墙时一律显示失败；现在用公开 Release 页面即可判断版本
+- 测试基线仍为 44 个测试类，516 通过，0 失败，1 跳过（需联网）；另用模拟 Fastboot 设备实测了 30 行分区列表的滚动、选中、选择镜像弹窗与文件对话框
+- 修正 `TestDeviceLayer` 的 ADB 环境判断：主机连接 recovery / offline 设备时不再误判为“无 ADB 设备”而失败
+
 ## v0.8.2
 
 - 修复 **9008 工作台点击“读取 GPT”后窗口未响应/卡死**：

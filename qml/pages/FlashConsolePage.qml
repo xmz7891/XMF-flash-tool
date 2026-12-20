@@ -16,6 +16,7 @@ Item {
     property string search: ""
     property string selectedFile: ""
     property int pendingRow: -1
+    property int rowsRevision: 0
     property bool autoReboot: true
     property bool protectPartitions: false
     property bool keepData: false
@@ -111,19 +112,29 @@ Item {
     }
 
     readonly property var activeTask: App.activeTasks.length > 0 ? App.activeTasks[0] : null
-    readonly property var selectedRows: rows.filter(function(r) { return r.selected })
-    readonly property bool allSelected: rows.length > 0 && selectedRows.length === rows.length
+    // rowsRevision is bumped on in-place row changes. selectedRows/allSelected
+    // re-evaluate on it; filteredRows deliberately does NOT depend on it, so
+    // the ListView model array stays the same and scroll position is preserved.
+    readonly property var selectedRows: {
+        page.rowsRevision
+        return rows.filter(function(r) { return r.selected })
+    }
+    readonly property bool allSelected: {
+        page.rowsRevision
+        return rows.length > 0 && selectedRows.length === rows.length
+    }
     readonly property var filteredRows: rows.filter(function(r) {
         return search.length === 0 || String(r.name).toLowerCase().indexOf(search.toLowerCase()) >= 0
     })
 
     function updateRow(index, patch) {
-        const copy = rows.slice()
-        const merged = ({})
-        for (const k in copy[index]) merged[k] = copy[index][k]
-        for (const k in patch) merged[k] = patch[k]
-        copy[index] = merged
-        rows = copy
+        if (index < 0 || index >= rows.length)
+            return
+        const update = ({})
+        for (const k in rows[index]) update[k] = rows[index][k]
+        for (const k in patch) update[k] = patch[k]
+        rows[index] = update
+        rowsRevision += 1
     }
 
     function rowIndexById(id) {
@@ -146,23 +157,23 @@ Item {
     }
 
     function setAllSelected(value) {
-        const copy = rows.slice()
-        for (let i = 0; i < copy.length; ++i) {
+        for (let i = 0; i < rows.length; ++i) {
             const r = ({})
-            for (const k in copy[i]) r[k] = copy[i][k]
+            for (const k in rows[i]) r[k] = rows[i][k]
             r.selected = value
-            copy[i] = r
+            rows[i] = r
         }
-        rows = copy
+        rowsRevision += 1
     }
 
     function toggleRow(index) {
-        const copy = rows.slice()
+        if (index < 0 || index >= rows.length)
+            return
         const row = ({})
-        for (const k in copy[index]) row[k] = copy[index][k]
+        for (const k in rows[index]) row[k] = rows[index][k]
         row.selected = !row.selected
-        copy[index] = row
-        rows = copy
+        rows[index] = row
+        rowsRevision += 1
     }
 
     function taskSpeedText() {
@@ -209,6 +220,7 @@ Item {
             })
         }
         rows = list
+        rowsRevision += 1
         App.notify("success", "已读取 " + list.length + " 个分区")
     }
 
@@ -328,16 +340,7 @@ Item {
                             text: App.translate("全部取消", App.language)
                             kind: 2
                             small: true
-                            onClicked: {
-                                const copy = page.rows.slice()
-                                for (let i = 0; i < copy.length; ++i) {
-                                    const r = ({})
-                                    for (const k in copy[i]) r[k] = copy[i][k]
-                                    r.selected = false
-                                    copy[i] = r
-                                }
-                                page.rows = copy
-                            }
+                            onClicked: page.setAllSelected(false)
                         }
                     }
 
@@ -359,7 +362,7 @@ Item {
                         Text { width: parent.width * 0.30; text: App.translate("分区", App.language); color: Theme.textMuted; font.pixelSize: Theme.fs(10) }
                         Text { width: parent.width * 0.15; text: App.translate("大小", App.language); color: Theme.textMuted; font.pixelSize: Theme.fs(10) }
                         Text { width: parent.width * 0.15; text: App.translate("操作", App.language); color: Theme.textMuted; font.pixelSize: Theme.fs(10) }
-                        Text { width: parent.width * 0.36; text: App.translate("文件路径（双击选择镜像）", App.language); color: Theme.textMuted; font.pixelSize: Theme.fs(10) }
+                        Text { width: parent.width * 0.36; text: App.translate("文件路径（点击「选择…」或双击）", App.language); color: Theme.textMuted; font.pixelSize: Theme.fs(10) }
                     }
 
                     Item {
@@ -389,9 +392,21 @@ Item {
                             delegate: Item {
                                 width: ListView.view.width
                                 height: 26
+                                // Read row fields through revision-aware bindings.
+                                // The model array itself is not replaced on
+                                // selection/file edits, so ListView keeps its
+                                // contentY and double-click works.
+                                property bool rowSelected: {
+                                    page.rowsRevision
+                                    return modelData.selected
+                                }
+                                property string rowFile: {
+                                    page.rowsRevision
+                                    return modelData.file
+                                }
                                 Rectangle {
                                     anchors.fill: parent
-                                    color: rowSel.containsMouse ? Theme.panelHover : (modelData.selected ? Theme.accentSoft : "transparent")
+                                    color: rowSel.containsMouse ? Theme.panelHover : (rowSelected ? Theme.accentSoft : "transparent")
                                 }
                                 Rectangle {
                                     anchors.left: parent.left
@@ -408,7 +423,7 @@ Item {
                                         anchors.verticalCenter: parent.verticalCenter
                                         ModeCheckBox {
                                             anchors.centerIn: parent
-                                            checked: modelData.selected
+                                            checked: rowSelected
                                             accentColor: Theme.accent
                                             onToggled: page.toggleRowById(modelData.id)
                                         }
@@ -431,15 +446,15 @@ Item {
                                     }
                                     Text {
                                         width: parent.width * 0.15
-                                        text: modelData.file.length > 0 ? "已选择" : "选择…"
-                                        color: modelData.file.length > 0 ? Theme.success : Theme.accent
+                                        text: rowFile.length > 0 ? "已选择" : "选择…"
+                                        color: rowFile.length > 0 ? Theme.success : Theme.accent
                                         font.pixelSize: Theme.fs(10)
                                         anchors.verticalCenter: parent.verticalCenter
                                     }
                                     Text {
                                         width: parent.width * 0.36
-                                        text: modelData.file.length > 0 ? modelData.file : "双击选择镜像"
-                                        color: modelData.file.length > 0 ? Theme.text : Theme.textMuted
+                                        text: rowFile.length > 0 ? rowFile : "点击选择镜像"
+                                        color: rowFile.length > 0 ? Theme.text : Theme.textMuted
                                         font.pixelSize: Theme.fs(10)
                                         elide: Text.ElideMiddle
                                         anchors.verticalCenter: parent.verticalCenter
@@ -452,6 +467,19 @@ Item {
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: page.toggleRowById(modelData.id)
                                     onDoubleClicked: page.chooseImageById(modelData.id)
+                                }
+                                // Dedicated click target over the "选择…" cell.
+                                // Relying on double-click alone was fragile (the
+                                // first click also toggles selection), so a
+                                // single click on 操作 always opens the picker.
+                                MouseArea {
+                                    x: parent.width * 0.45
+                                    y: 0
+                                    width: parent.width * 0.15
+                                    height: parent.height
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: page.chooseImageById(modelData.id)
                                 }
                             }
                         }
@@ -733,7 +761,7 @@ Item {
         onAccepted: {
             const path = String(selectedFile).replace(/^file:\/\/\//, "").replace(/\//g, "\\")
             if (page.pendingRow >= 0 && page.pendingRow < page.rows.length)
-                page.updateRow(page.pendingRow, { file: path })
+                page.updateRow(page.pendingRow, { file: path, selected: true })
         }
     }
 
@@ -996,6 +1024,7 @@ Item {
                                     file: "", selected: false })
                     }
                     page.rows = list
+                    page.rowsRevision += 1
                 }
             }
             drop.accept()

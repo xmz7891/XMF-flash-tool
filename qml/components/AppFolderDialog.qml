@@ -5,7 +5,8 @@ import XMF
 // Folder flavour of AppFileDialog, with the same API as QtQuick.Dialogs.FolderDialog.
 Item {
     id: root
-    anchors.fill: Overlay.overlay
+    width: parent ? parent.width : 0
+    height: parent ? parent.height : 0
     visible: false
     z: 6000
 
@@ -16,17 +17,12 @@ Item {
     signal accepted()
     signal rejected()
 
-    Component.onCompleted: {
-        if (Overlay.overlay)
-            parent = Overlay.overlay
-    }
-
     function open() { inner.open() }
     function close() { inner.close() }
 
     AppFileDialog {
         id: inner
-        anchors.fill: Overlay.overlay
+        anchors.fill: parent
         folderMode: true
         title: root.title
         currentFolder: root.currentFolder

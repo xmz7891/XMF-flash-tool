@@ -9,7 +9,7 @@
 Qualcomm 9008 / MediaTek / Unisoc / Rockchip / Allwinner / Amlogic  
 Fastboot · Recovery · EDL · Root · Image tooling · Firmware resources
 
-[![Release](https://img.shields.io/badge/release-v0.8.2-e8a33d?style=flat-square)](https://github.com/xmz7891/XMF-flash-tool/releases/latest)
+[![Release](https://img.shields.io/badge/release-v0.8.3-e8a33d?style=flat-square)](https://github.com/xmz7891/XMF-flash-tool/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20x64%20%7C%20Linux%20experimental-4a443b?style=flat-square)]()
 [![Qt](https://img.shields.io/badge/Qt-6.8.3-41cd52?style=flat-square)](https://www.qt.io/)
 [![C++](https://img.shields.io/badge/C%2B%2B-20-00599c?style=flat-square)]()
@@ -25,6 +25,14 @@ Fastboot · Recovery · EDL · Root · Image tooling · Firmware resources
 ![XMF Flash Tool](docs/screenshots/en-main-0.8.png)
 
 ---
+
+## What's new in 0.8.3
+
+- Fixed the flash-console partition list: clicking a row no longer jumps to the top; the image picker opens from 选择… or double-click; choosing a file selects the row
+- Fixed file/folder dialogs not opening (wrong Overlay anchors and null parent in `AppFileDialog` / `AppFolderDialog`)
+- Fixed row actions (选择文件 / 刷写) being blocked by the full-row click area in the partition table
+- Fixed "check for updates" always failing: use the GitHub release-page redirect instead of the rate-limited API, with system proxy support
+- Test baseline: 44 test classes, 516 passed, 0 failed, 1 skipped (network-dependent)
 
 ## What's new in 0.8.2
 
@@ -148,8 +156,8 @@ From [Releases](https://github.com/xmz7891/XMF-flash-tool/releases/latest):
 
 | File | Description |
 | --- | --- |
-| `XMF-Flash-Tool-Setup-0.8.2.exe` | Installer, per-user install |
-| `XMF-Flash-Tool-v0.8.2-full.zip` | Portable full build with redistributable drivers, adb/fastboot, vendor tools and packets |
+| `XMF-Flash-Tool-Setup-0.8.3.exe` | Installer, per-user install |
+| `XMF-Flash-Tool-v0.8.3-full.zip` | Portable full build with redistributable drivers, adb/fastboot, vendor tools and packets |
 
 > The full package includes only redistributable Google / NVIDIA / Qualcomm drivers; MediaTek / Unisoc / Rockchip / Allwinner drivers and UsbDk must be installed separately.  
 > Bundled platform-tools contains only adb / fastboot, not the full Android SDK.  

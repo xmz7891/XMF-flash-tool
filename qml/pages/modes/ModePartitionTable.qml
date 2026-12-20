@@ -25,6 +25,7 @@ Item {
 
     // 内部数据（勾选状态保存在这里，刷新时整体重建）
     property var rows: []
+    readonly property var partitions: rows
     property int revision: 0
 
     signal emptyAction()
@@ -254,6 +255,15 @@ Item {
                             visible: !rowMouse.containsMouse
                         }
 
+                        MouseArea {
+                            id: rowMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            acceptedButtons: Qt.LeftButton
+                            cursorShape: root.checkable ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            onClicked: if (root.checkable) root.toggleRow(rowItem.rowIndex)
+                        }
+
                         Row {
                             anchors.fill: parent
                             anchors.leftMargin: 10
@@ -335,15 +345,6 @@ Item {
                                     }
                                 }
                             }
-                        }
-
-                        MouseArea {
-                            id: rowMouse
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            acceptedButtons: Qt.LeftButton
-                            cursorShape: root.checkable ? Qt.PointingHandCursor : Qt.ArrowCursor
-                            onClicked: if (root.checkable) root.toggleRow(rowItem.rowIndex)
                         }
 
                         property int rowIndex: index

@@ -787,8 +787,10 @@ void TestDeviceLayer::handlerErrorsAreChinese()
     // "device.drivers" only reads SetupAPI and must never throw.
     QCOMPARE(runHandlerExpectingError(QStringLiteral("device.drivers")), QString());
 
-    // Skip ADB assertions when a real device happens to be attached.
-    const bool hasAdbDevice = !AdbClient::onlineDevices().isEmpty();
+    // Skip ADB assertions when any real ADB entry is attached (device,
+    // recovery, sideload, offline or unauthorized). Checking only online
+    // devices made this test fail when the host had a recovery-mode device.
+    const bool hasAdbDevice = !AdbClient::devices(nullptr).isEmpty();
     if (!hasAdbDevice) {
         const QString adbError = runHandlerExpectingError(QStringLiteral("adb.devices"));
         QVERIFY(!adbError.isEmpty());

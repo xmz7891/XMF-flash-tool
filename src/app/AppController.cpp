@@ -18,8 +18,10 @@
 #include <QCoreApplication>
 #include <QClipboard>
 #include <QDateTime>
+#include <QNetworkProxyFactory>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QRegularExpression>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QUrl>
@@ -45,6 +47,11 @@ AppController& AppController::instance()
 
 AppController::AppController()
 {
+    // The update check historically used api.github.com, which is rate-limited
+    // (HTTP 403) or blocked on some networks, so every check looked like a
+    // network failure. Use the public releases/latest redirect instead and
+    // respect the system proxy for users behind a proxy.
+    QNetworkProxyFactory::setUseSystemConfiguration(true);
     loadTranslations();
     auto& tm = TaskManager::instance();
     connect(&tm, &TaskManager::activeTasksChanged, this, &AppController::tasksChanged);
@@ -391,22 +398,47 @@ void AppController::checkForUpdates()
     m_updateAvailable = false;
     emit updateStateChanged();
     QNetworkRequest request(QUrl(QStringLiteral(
-        "https://api.github.com/repos/xmz7891/XMF-flash-tool/releases/latest")));
+        "https://github.com/xmz7891/XMF-flash-tool/releases/latest")));
     request.setHeader(QNetworkRequest::UserAgentHeader,
                       QStringLiteral("XMF-Flash-Tool/") + version());
-    request.setRawHeader("Accept", "application/vnd.github+json");
+    request.setRawHeader("Accept", "text/html,application/xhtml+xml");
+    request.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
+                         QNetworkRequest::NoLessSafeRedirectPolicy);
+    request.setMaximumRedirectsAllowed(5);
     QNetworkReply* reply = m_network.get(request);
     connect(reply, &QNetworkReply::finished, this, [this, reply]() {
+        const QByteArray body = reply->readAll();
+        const QString finalUrl = reply->url().toString();
+        const QNetworkReply::NetworkError networkError = reply->error();
+        const QString networkErrorText = reply->errorString();
         reply->deleteLater();
         m_updateChecking = false;
-        if (reply->error() != QNetworkReply::NoError) {
+        if (networkError != QNetworkReply::NoError) {
+            qWarning().noquote() << "update check failed:" << networkErrorText << finalUrl;
             m_updateCheckFailed = true;
             emit updateStateChanged();
             return;
         }
-        const QJsonObject obj = QJsonDocument::fromJson(reply->readAll()).object();
-        QString tag = obj.value(QStringLiteral("tag_name")).toString().trimmed();
-        const QString url = obj.value(QStringLiteral("html_url")).toString().trimmed();
+        // The releases/latest URL redirects to /releases/tag/vX.Y.Z. Parse the
+        // tag from the final URL; fall back to scanning the HTML body.
+        QString tag;
+        QString url = finalUrl;
+        static const QRegularExpression urlTagRe(
+            QStringLiteral("/releases/tag/([^/?#]+)"));
+        const auto urlMatch = urlTagRe.match(finalUrl);
+        if (urlMatch.hasMatch()) {
+            tag = urlMatch.captured(1);
+        } else {
+            static const QRegularExpression bodyTagRe(
+                QStringLiteral("/releases/tag/([A-Za-z0-9._-]+)"));
+            const auto bodyMatch = bodyTagRe.match(QString::fromUtf8(body));
+            if (bodyMatch.hasMatch()) {
+                tag = bodyMatch.captured(1);
+                url = QStringLiteral("https://github.com/xmz7891/XMF-flash-tool/releases/tag/")
+                      + tag;
+            }
+        }
+        tag = tag.trimmed();
         if (tag.startsWith(QLatin1Char('v')) || tag.startsWith(QLatin1Char('V')))
             tag.remove(0, 1);
         auto parts = [](const QString& v) {

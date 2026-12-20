@@ -7,7 +7,8 @@ import XMF
 // pickers cannot follow the dark shell, so XMF uses this lightweight browser.
 Item {
     id: root
-    anchors.fill: Overlay.overlay
+    width: parent ? parent.width : 0
+    height: parent ? parent.height : 0
     visible: false
     z: 6000
     focus: true
@@ -23,11 +24,16 @@ Item {
     signal accepted()
     signal rejected()
 
-    // Dialogs are declared inside pages/StackView items. Reparent the overlay to
-    // the window so a clipping page cannot hide it, and so it is always on top.
+    // Dialogs are declared inside pages/StackView items. Overlay.overlay may be
+    // null at creation time, so parent to it in onCompleted, then bind the size
+    // to the new parent. All children anchor to `parent`; anchoring a child
+    // directly to Overlay.overlay is invalid and left the dialog zero-sized.
     Component.onCompleted: {
-        if (Overlay.overlay)
+        if (Overlay.overlay) {
             parent = Overlay.overlay
+            width = Qt.binding(function() { return parent ? parent.width : 0 })
+            height = Qt.binding(function() { return parent ? parent.height : 0 })
+        }
     }
 
     readonly property var patterns: {
@@ -78,9 +84,9 @@ Item {
     }
 
     Rectangle {
-        anchors.fill: Overlay.overlay
+        anchors.fill: parent
         color: Theme.darkMode ? "#AA000000" : "#77000000"
-        MouseArea { anchors.fill: Overlay.overlay; onClicked: { root.rejected(); root.close() } }
+        MouseArea { anchors.fill: parent; onClicked: { root.rejected(); root.close() } }
     }
 
     GlassSurface {
@@ -98,9 +104,8 @@ Item {
         }
 
         Column {
-            anchors.fill: Overlay.overlay
+            anchors.fill: parent
             anchors.margins: 12
-            anchors.topMargin: 40
             spacing: 8
 
             Row {
@@ -155,7 +160,7 @@ Item {
                     color: fileMouse.containsMouse || (list.currentIndex === index) ? Theme.panelHover : "transparent"
 
                     Row {
-                        anchors.fill: Overlay.overlay
+                        anchors.fill: parent
                         anchors.leftMargin: 8
                         spacing: 8
                         IconImage {
@@ -176,7 +181,7 @@ Item {
 
                     MouseArea {
                         id: fileMouse
-                        anchors.fill: Overlay.overlay
+                        anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: list.currentIndex = index
