@@ -29,7 +29,8 @@ Fastboot · Recovery · EDL · Root · Image tooling · Firmware resources
 ## What's new in 0.8.3
 
 - Fixed the flash-console partition list: clicking a row no longer jumps to the top; the image picker opens from 选择… or double-click; choosing a file selects the row
-- Fixed file/folder dialogs not opening (wrong Overlay anchors and null parent in `AppFileDialog` / `AppFolderDialog`)
+- Fixed row checkboxes not lighting up and file paths not refreshing
+- File/folder selection now uses the native Windows Explorer dialogs
 - Fixed row actions (选择文件 / 刷写) being blocked by the full-row click area in the partition table
 - Fixed "check for updates" always failing: use the GitHub release-page redirect instead of the rate-limited API, with system proxy support
 - Test baseline: 44 test classes, 516 passed, 0 failed, 1 skipped (network-dependent)

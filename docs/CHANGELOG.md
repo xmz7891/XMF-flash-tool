@@ -4,7 +4,9 @@
   - 选中/写文件不再整体替换 `ListView` 模型；改为原地更新 + `rowsRevision`，滚动位置保持，双击不再因 delegate 重建而失效
   - 行内「选择…」增加独立点击区域；单击即可打开镜像选择器，选中文件后自动勾选该分区
   - 列表文案改为「点击『选择…』或双击」
-- 修复 **文件/文件夹选择器打不开**：`AppFileDialog` / `AppFolderDialog` 之前把子项锚定到 `Overlay.overlay`（非父/兄弟项）且创建时 `parent` 为空，根节点尺寸为 0；改为完成时挂到 Overlay 并绑定尺寸，子项统一锚定 `parent`
+- 修复 **点击分区左侧勾选框不亮**：行对象改为原地修改，并让勾选/文件显示按 `id` 从源 `rows` 读取；之前 `filteredRows`/`modelData` 持有旧对象，顶部计数会变但方框和文件名不刷新
+- 文件/文件夹选择改为 **Windows 原生资源管理器对话框**（`QtQuick.Dialogs.FileDialog` / `FolderDialog`），不再使用自绘选择器；资源管理器能记住上次目录、支持地址栏/文件名输入
+- 保留 `AppFileDialog` / `AppFolderDialog` 组件名，调用方无需改动
 - 修复 **分区表行内操作被整行点击区挡住**：`ModePartitionTable` 的整行 MouseArea 移到内容行下方，QCOM/SP Flash 等页面的「选择文件 / 刷写」操作恢复可点；并暴露 `partitions` 属性
 - 修复 **检查更新一直显示“无法检查更新”**：
   - 不再依赖会 403/限流的 `api.github.com`；改用 `https://github.com/xmz7891/XMF-flash-tool/releases/latest` 重定向并解析最终 tag

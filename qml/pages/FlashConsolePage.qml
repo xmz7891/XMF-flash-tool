@@ -130,10 +130,11 @@ Item {
     function updateRow(index, patch) {
         if (index < 0 || index >= rows.length)
             return
-        const update = ({})
-        for (const k in rows[index]) update[k] = rows[index][k]
-        for (const k in patch) update[k] = patch[k]
-        rows[index] = update
+        // Mutate the existing row object: filteredRows (the ListView model)
+        // holds references to these objects, so replacing rows[index] would
+        // leave modelData stale (checkbox/file text would never update).
+        for (const k in patch)
+            rows[index][k] = patch[k]
         rowsRevision += 1
     }
 
@@ -142,6 +143,11 @@ Item {
             if (rows[i].id === id)
                 return i
         return -1
+    }
+
+    function rowById(id) {
+        const i = rowIndexById(id)
+        return i >= 0 ? rows[i] : null
     }
 
     function toggleRowById(id) {
@@ -157,22 +163,15 @@ Item {
     }
 
     function setAllSelected(value) {
-        for (let i = 0; i < rows.length; ++i) {
-            const r = ({})
-            for (const k in rows[i]) r[k] = rows[i][k]
-            r.selected = value
-            rows[i] = r
-        }
+        for (let i = 0; i < rows.length; ++i)
+            rows[i].selected = value
         rowsRevision += 1
     }
 
     function toggleRow(index) {
         if (index < 0 || index >= rows.length)
             return
-        const row = ({})
-        for (const k in rows[index]) row[k] = rows[index][k]
-        row.selected = !row.selected
-        rows[index] = row
+        rows[index].selected = !rows[index].selected
         rowsRevision += 1
     }
 
@@ -396,13 +395,19 @@ Item {
                                 // The model array itself is not replaced on
                                 // selection/file edits, so ListView keeps its
                                 // contentY and double-click works.
+                                // Read from the source rows array by stable id:
+                                // filteredRows/modelData can retain an older
+                                // object after in-place edits, which made the
+                                // checkbox stay visually unchecked.
                                 property bool rowSelected: {
                                     page.rowsRevision
-                                    return modelData.selected
+                                    const r = page.rowById(modelData.id)
+                                    return r ? !!r.selected : false
                                 }
                                 property string rowFile: {
                                     page.rowsRevision
-                                    return modelData.file
+                                    const r = page.rowById(modelData.id)
+                                    return r ? String(r.file || "") : ""
                                 }
                                 Rectangle {
                                     anchors.fill: parent
