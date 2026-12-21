@@ -26,14 +26,19 @@
 #include <QJsonObject>
 #include <QUrl>
 #include <QGuiApplication>
+#include <QWindow>
 #include <QMetaEnum>
 #include <QStyleHints>
 #include <QRunnable>
 #include <QThreadPool>
 #include <QTimer>
 
+#include <vector>
+
 #ifdef Q_OS_WIN
 #include <windows.h>
+#include <objbase.h>
+#include <shobjidl.h>
 #include <shellapi.h>
 #endif
 
@@ -1219,4 +1224,148 @@ void AppController::revealPath(const QString& path) const
     util::revealInExplorer(path);
 }
 
+} // namespace gf
+
+namespace gf {
+#ifdef Q_OS_WIN
+namespace {
+
+HWND activeOwnerWindow()
+{
+    if (QWindow* focused = QGuiApplication::focusWindow()) {
+        if (focused->isVisible() && focused->handle())
+            return reinterpret_cast<HWND>(focused->winId());
+    }
+    for (QWindow* window : QGuiApplication::topLevelWindows()) {
+        if (window && window->isVisible() && window->handle())
+            return reinterpret_cast<HWND>(window->winId());
+    }
+    return nullptr;
+}
+
+struct ComScope {
+    bool shouldUninitialize = false;
+    ComScope()
+    {
+        const HRESULT hr = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+        shouldUninitialize = SUCCEEDED(hr);
+    }
+    ~ComScope()
+    {
+        if (shouldUninitialize)
+            CoUninitialize();
+    }
+};
+
+} // namespace
+#endif
+
+QString AppController::chooseFile(const QString& title, const QVariantList& nameFilters)
+{
+#ifdef Q_OS_WIN
+    ComScope com;
+    IFileOpenDialog* dialog = nullptr;
+    HRESULT hr = CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER,
+                                  IID_PPV_ARGS(&dialog));
+    if (FAILED(hr) || !dialog) {
+        qWarning() << "chooseFile: CoCreateInstance failed" << Qt::hex << hr;
+        return {};
+    }
+    DWORD options = 0;
+    dialog->GetOptions(&options);
+    dialog->SetOptions(options | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST | FOS_FILEMUSTEXIST);
+    dialog->SetTitle(reinterpret_cast<LPCWSTR>(title.utf16()));
+
+    // Convert QML name filters ("镜像 (*.img *.bin)") into COM filter specs.
+    QStringList names;
+    QStringList patterns;
+    for (const QVariant& raw : nameFilters) {
+        const QString filter = raw.toString();
+        const int open = filter.indexOf(QLatin1Char('('));
+        const int close = filter.lastIndexOf(QLatin1Char(')'));
+        QString name = open > 0 ? filter.left(open).trimmed() : filter;
+        QString spec = (open >= 0 && close > open) ? filter.mid(open + 1, close - open - 1).trimmed()
+                                                  : QStringLiteral("*.*");
+        spec.replace(QLatin1Char(' '), QLatin1Char(';'));
+        if (name.isEmpty())
+            name = spec;
+        names.append(name + QLatin1String(" (") + spec + QLatin1Char(')'));
+        patterns.append(spec);
+    }
+    if (names.isEmpty()) {
+        names.append(QStringLiteral("所有文件 (*.*)"));
+        patterns.append(QStringLiteral("*.*"));
+    }
+    std::vector<COMDLG_FILTERSPEC> specs;
+    specs.reserve(size_t(names.size()));
+    for (int i = 0; i < names.size(); ++i) {
+        COMDLG_FILTERSPEC spec;
+        spec.pszName = reinterpret_cast<LPCWSTR>(names.at(i).utf16());
+        spec.pszSpec = reinterpret_cast<LPCWSTR>(patterns.at(i).utf16());
+        specs.push_back(spec);
+    }
+    dialog->SetFileTypes(UINT(specs.size()), specs.data());
+    dialog->SetFileTypeIndex(1);
+
+    QString result;
+    hr = dialog->Show(activeOwnerWindow());
+    if (SUCCEEDED(hr)) {
+        IShellItem* item = nullptr;
+        if (SUCCEEDED(dialog->GetResult(&item)) && item) {
+            PWSTR path = nullptr;
+            if (SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &path)) && path) {
+                result = QString::fromWCharArray(path);
+                CoTaskMemFree(path);
+            }
+            item->Release();
+        }
+    } else if (hr != HRESULT_FROM_WIN32(ERROR_CANCELLED)) {
+        qWarning() << "chooseFile: dialog failed" << Qt::hex << hr;
+    }
+    dialog->Release();
+    return result;
+#else
+    Q_UNUSED(title);
+    Q_UNUSED(nameFilters);
+    return {};
+#endif
+}
+
+QString AppController::chooseFolder(const QString& title)
+{
+#ifdef Q_OS_WIN
+    ComScope com;
+    IFileOpenDialog* dialog = nullptr;
+    HRESULT hr = CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER,
+                                  IID_PPV_ARGS(&dialog));
+    if (FAILED(hr) || !dialog) {
+        qWarning() << "chooseFolder: CoCreateInstance failed" << Qt::hex << hr;
+        return {};
+    }
+    DWORD options = 0;
+    dialog->GetOptions(&options);
+    dialog->SetOptions(options | FOS_FORCEFILESYSTEM | FOS_PATHMUSTEXIST | FOS_PICKFOLDERS);
+    dialog->SetTitle(reinterpret_cast<LPCWSTR>(title.utf16()));
+    QString result;
+    hr = dialog->Show(activeOwnerWindow());
+    if (SUCCEEDED(hr)) {
+        IShellItem* item = nullptr;
+        if (SUCCEEDED(dialog->GetResult(&item)) && item) {
+            PWSTR path = nullptr;
+            if (SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &path)) && path) {
+                result = QString::fromWCharArray(path);
+                CoTaskMemFree(path);
+            }
+            item->Release();
+        }
+    } else if (hr != HRESULT_FROM_WIN32(ERROR_CANCELLED)) {
+        qWarning() << "chooseFolder: dialog failed" << Qt::hex << hr;
+    }
+    dialog->Release();
+    return result;
+#else
+    Q_UNUSED(title);
+    return {};
+#endif
+}
 } // namespace gf

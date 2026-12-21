@@ -14,7 +14,7 @@ Item {
         PageHeader {
             width: parent.width
             title: App.translate("官方工具", App.language)
-            subtitle: App.translate("随程序内置的厂商官方刷机工具与驱动，可作为独立后端直接启动", App.language)
+            subtitle: App.translate("内置官方刷机工具 + 外部厂商工具入口（RK 序列号/SD 卡/DDR、海思 HiTool、MStar、写盘与闪存工具）；外部工具需自行下载放到 thirdparty/ 对应目录后重新扫描", App.language)
             icon: "box"
             AppButton {
                 text: App.translate("打开工具目录", App.language)
@@ -122,20 +122,38 @@ Item {
                                         anchors.verticalCenter: parent.verticalCenter
                                     }
                                     Text {
-                                        text: modelData.available ? "已内置" : "文件缺失"
+                                        text: modelData.available
+                                              ? (modelData.external ? "已就绪" : "已内置")
+                                              : (modelData.external ? "需自行准备" : "文件缺失")
                                         color: modelData.available ? Theme.textSub : Theme.textMuted
                                         font.pixelSize: Theme.fs(9)
                                         anchors.verticalCenter: parent.verticalCenter
                                     }
-                                    Item { width: Math.max(0, parent.width - 190); height: 1 }
+                                    Item { width: Math.max(0, parent.width - 250); height: 1 }
                                     AppButton {
                                         visible: modelData.kind !== "cli"
-                                        text: App.translate("内嵌启动", App.language)
+                                        text: modelData.external
+                                              ? App.translate("启动", App.language)
+                                              : App.translate("内嵌启动", App.language)
                                         kind: 1
                                         small: true
                                         height: 24
                                         enabled: modelData.available
-                                        onClicked: page.openEmbedded(modelData.id)
+                                        onClicked: {
+                                            if (modelData.external)
+                                                App.officialTools.launch(modelData.id)
+                                            else
+                                                page.openEmbedded(modelData.id)
+                                        }
+                                    }
+                                    AppButton {
+                                        visible: modelData.external && !modelData.available
+                                                 && String(modelData.url || "").length > 0
+                                        text: App.translate("下载", App.language)
+                                        kind: 2
+                                        small: true
+                                        height: 24
+                                        onClicked: Qt.openUrlExternally(modelData.url)
                                     }
                                     AppButton {
                                         text: App.translate("目录", App.language)

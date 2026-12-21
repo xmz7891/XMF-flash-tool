@@ -150,6 +150,9 @@ public:
     Q_INVOKABLE void refreshDevices();
     /// Query the GitHub Releases API once per launch, without blocking the UI.
     Q_INVOKABLE void checkForUpdates();
+    /// Native Windows file/folder choosers used by AppFileDialog/AppFolderDialog.
+    Q_INVOKABLE QString chooseFile(const QString& title, const QVariantList& nameFilters = {});
+    Q_INVOKABLE QString chooseFolder(const QString& title);
     /// Relaunch XMF elevated and open the given official tool embedded.
     Q_INVOKABLE void relaunchAsAdmin(const QString& toolId);
     Q_INVOKABLE QVariantList driverStatus();

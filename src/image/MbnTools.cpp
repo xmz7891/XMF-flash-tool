@@ -415,7 +415,9 @@ void amlogicUpdate(TaskContext& ctx, const QVariantMap& options)
     args << QStringLiteral("--img=") + img;
     const QString parts = options.value(QStringLiteral("parts")).toString().trimmed();
     args << QStringLiteral("--parts=") + (parts.isEmpty() ? QStringLiteral("all") : parts);
-    const QString soc = options.value(QStringLiteral("soc")).toString().trimmed();
+    QString soc = options.value(QStringLiteral("soc")).toString().trimmed();
+    // Choice items are "gxl — S905X / ..."; update.exe expects the codename.
+    soc = soc.section(QLatin1Char(' '), 0, 0).trimmed();
     if (!soc.isEmpty()) args << QStringLiteral("--soc=") + soc;
     if (options.value(QStringLiteral("wipe")).toBool()) args << QStringLiteral("--wipe");
     if (options.value(QStringLiteral("reset")).toBool()) args << QStringLiteral("--reset=y");
@@ -443,6 +445,49 @@ void amlogicUpdate(TaskContext& ctx, const QVariantMap& options)
     if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0)
         throw std::runtime_error(QStringLiteral("Amlogic update 失败，退出码 %1").arg(process.exitCode()).toStdString());
     ctx.ok(QStringLiteral("Amlogic 烧写命令已完成"));
+}
+
+
+void amlogicBackup(TaskContext& ctx, const QVariantMap& options)
+{
+    const QString partition = options.value(QStringLiteral("partition")).toString().trimmed();
+    const QString size = options.value(QStringLiteral("size")).toString().trimmed();
+    const QString output = options.value(QStringLiteral("output")).toString().trimmed();
+    if (partition.isEmpty()) throw std::runtime_error("请填写要备份的分区名（如 boot / system / vendor）");
+    if (output.isEmpty()) throw std::runtime_error("请选择备份输出文件（.dump / .img）");
+    if (size.isEmpty()) throw std::runtime_error("请填写读取大小，如 0x200000（8 MiB）");
+    const QString exe = util::dataDir() + QStringLiteral("/thirdparty/amlogic/update.exe");
+    if (!QFileInfo::exists(exe)) throw std::runtime_error("Amlogic update.exe 未随包提供");
+    QStringList args;
+    // Classic update.exe syntax: update mread store <part> normal <size> <file>
+    args << QStringLiteral("mread") << QStringLiteral("store") << partition
+         << QStringLiteral("normal") << size << output;
+    ctx.info(QStringLiteral("调用 Amlogic update.exe 备份：%1").arg(args.join(QLatin1Char(' '))));
+    QProcess process;
+    process.setWorkingDirectory(QFileInfo(exe).absolutePath());
+    process.setProcessChannelMode(QProcess::MergedChannels);
+    process.start(exe, args);
+    if (!process.waitForStarted(5000))
+        throw std::runtime_error("无法启动 Amlogic update.exe");
+    while (!process.waitForFinished(500)) {
+        ctx.checkCanceled();
+        if (process.state() == QProcess::NotRunning) break;
+    }
+    if (process.state() != QProcess::NotRunning) {
+        process.kill();
+        process.waitForFinished(1000);
+        throw std::runtime_error("Amlogic 备份超时");
+    }
+    const QString outputText = QString::fromLocal8Bit(process.readAll()).trimmed();
+    if (!outputText.isEmpty()) {
+        for (const QString& line : outputText.split(QLatin1Char('\n')))
+            if (!line.trimmed().isEmpty()) ctx.info(line.trimmed());
+    }
+    if (process.exitStatus() != QProcess::NormalExit || process.exitCode() != 0)
+        throw std::runtime_error(QStringLiteral("Amlogic 备份失败，退出码 %1（不同 update.exe 版本命令可能不同）").arg(process.exitCode()).toStdString());
+    if (!QFileInfo::exists(output) || QFileInfo(output).size() <= 0)
+        throw std::runtime_error("update.exe 返回成功但没有生成备份文件，请确认分区名、大小和工具版本");
+    ctx.ok(QStringLiteral("Amlogic 分区备份完成：") + output);
 }
 
 
@@ -493,7 +538,7 @@ void registerMbnTools()
 
     ToolSpec aml;
     aml.id = QStringLiteral("amlogic.image.info");
-    aml.category = QStringLiteral("firmware");
+    aml.category = QStringLiteral("amlogic");
     aml.group = QStringLiteral("tool");
     aml.name = QStringLiteral("Amlogic burning image");
     aml.desc = QStringLiteral("Parse Amlogic USB Burning .img header and item table");
@@ -505,7 +550,7 @@ void registerMbnTools()
 
     ToolSpec amlExtract;
     amlExtract.id = QStringLiteral("amlogic.image.extract");
-    amlExtract.category = QStringLiteral("firmware");
+    amlExtract.category = QStringLiteral("amlogic");
     amlExtract.group = QStringLiteral("tool");
     amlExtract.name = QStringLiteral("Amlogic image extract");
     amlExtract.desc = QStringLiteral("Extract partitions from an Amlogic USB Burning .img");
@@ -518,7 +563,7 @@ void registerMbnTools()
 
     ToolSpec amlUpdate;
     amlUpdate.id = QStringLiteral("amlogic.update");
-    amlUpdate.category = QStringLiteral("firmware");
+    amlUpdate.category = QStringLiteral("amlogic");
     amlUpdate.group = QStringLiteral("tool");
     amlUpdate.name = QStringLiteral("Amlogic USB Burn");
     amlUpdate.desc = QStringLiteral("Call bundled Amlogic update.exe to burn an Amlogic USB Burning image");
@@ -527,9 +572,13 @@ void registerMbnTools()
     amlUpdate.fields = {path(QStringLiteral("img"), QStringLiteral("Amlogic .img"), QStringLiteral("*.img")),
                         text(QStringLiteral("parts"), QStringLiteral("分区"), QStringLiteral("all"),
                              QStringLiteral("all / bootloader / boot / system ...")),
-                        choice(QStringLiteral("soc"), QStringLiteral("SoC"),
-                               {QStringLiteral("gxl"), QStringLiteral("axg"), QStringLiteral("txlx"),
-                                QStringLiteral("g12a"), QStringLiteral("m8")}, 0),
+                        choice(QStringLiteral("soc"), QStringLiteral("SoC 型号"),
+                               {QStringLiteral("gxl — S905X / S905D / S905L / S905W"),
+                                QStringLiteral("axg — A113X / A113D"),
+                                QStringLiteral("txlx — T962 / T968"),
+                                QStringLiteral("g12a — S905X2 / S905Y2 / S905D2"),
+                                QStringLiteral("m8 — S802 / S812")}, 0,
+                               "括号前为 update.exe 的 SoC 代号；按盒子芯片型号选择"),
                         boolean(QStringLiteral("wipe"), QStringLiteral("擦除"), false),
                         boolean(QStringLiteral("reset"), QStringLiteral("完成后重启"), false)};
     amlUpdate.order = 98;
@@ -537,7 +586,7 @@ void registerMbnTools()
 
     ToolSpec amlPack;
     amlPack.id = QStringLiteral("amlogic.image.pack");
-    amlPack.category = QStringLiteral("firmware");
+    amlPack.category = QStringLiteral("amlogic");
     amlPack.group = QStringLiteral("tool");
     amlPack.name = QStringLiteral("Amlogic image pack");
     amlPack.desc = QStringLiteral("Pack an extracted Amlogic image directory back into a USB Burning .img");
@@ -547,6 +596,24 @@ void registerMbnTools()
                       path(QStringLiteral("output"), QStringLiteral("输出 .img"), QStringLiteral("*.img"))};
     amlPack.order = 99;
     addTool(amlPack, amlogicImagePack);
+
+    ToolSpec amlBackup;
+    amlBackup.id = QStringLiteral("amlogic.backup");
+    amlBackup.category = QStringLiteral("amlogic");
+    amlBackup.group = QStringLiteral("amlogic");
+    amlBackup.name = QStringLiteral("Amlogic 分区备份");
+    amlBackup.desc = QStringLiteral("用 update.exe mread 从 WorldCup 设备读取分区到本地（固件/分区备份；依赖 update.exe 版本）");
+    amlBackup.icon = QStringLiteral("download");
+    amlBackup.keywords = {QStringLiteral("amlogic"), QStringLiteral("backup"), QStringLiteral("dump"), QStringLiteral("mread")};
+    amlBackup.fields = {text(QStringLiteral("partition"), QStringLiteral("分区名"), QStringLiteral("boot"),
+                             QStringLiteral("如 boot / system / vendor / param"),
+                             QStringLiteral("按设备实际分区名填写"), true),
+                        text(QStringLiteral("size"), QStringLiteral("读取大小"), QStringLiteral("0x200000"),
+                             QStringLiteral("如 0x200000 = 8 MiB"),
+                             QStringLiteral("必须覆盖整个分区，过小会得到截断文件")),
+                        path(QStringLiteral("output"), QStringLiteral("输出文件"), QStringLiteral("*.dump *.img"))};
+    amlBackup.order = 100;
+    addTool(amlBackup, amlogicBackup);
 
 
 

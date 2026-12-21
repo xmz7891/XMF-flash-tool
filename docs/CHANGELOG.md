@@ -1,3 +1,28 @@
+## v0.8.4
+
+### 修复
+- **所有「浏览 / 选择」打不开 Windows 文件夹**：文件/文件夹选择改为 C++ 原生 `IFileOpenDialog`（父窗口绑定当前 XMF 窗口），不再依赖 `QtQuick.Dialogs` / QML 弹窗生命周期；刷机台、MiFlash、固件库、工具表单、设置等所有路径统一生效；若用户取消返回空
+- 工具库分类补上「晶晨 Amlogic」：`amlogic.image.info/extract/pack/update` 从“固件 & 镜像”移入，共 7 个工具
+
+### 晶晨 Amlogic
+- 烧录 SoC 选择改为「代号 — 型号」：`gxl — S905X / S905D / S905L / S905W`、`axg — A113X / A113D`、`txlx — T962 / T968`、`g12a — S905X2 / S905Y2 / S905D2`、`m8 — S802 / S812`；传给 `update.exe` 的仍是代号
+- 新增 **晶晨三码读取 / 修改（ADB）**：通过 `/sys/class/unifykeys` 读取/写入 `usid`(STBID)、`mac`、`deviceid`(SN)；写入要求勾选确认、校验 MAC/字符集，失败时尝试 `su -c` 并回读
+- 新增 **Amlogic 分区备份**：调用 `update.exe mread store <分区> normal <大小> <文件>`，用于 Loader / WorldCup 模式备份分区
+- 说明：`update.exe` 不同版本命令差异大；本版保留原来 `--img/--soc/--parts` 烧写参数，备份用经典 `mread store`，失败时日志会带退出码
+
+### 瑞芯微 / 海思 / 其它厂商（外部工具入口）
+- 「官方工具」页新增外部厂商工具入口（不随包分发，需自行从官方渠道获取）：
+  - 瑞芯微：`RKDevInfoWriteTool / SN_Write_Tool`、`SDDiskTool`、`DDR_UserTool`、`rkDumper`
+  - 海思：`HiTool`
+  - 其它：`balenaEtcher`、`MStarBinTool-GUI`、`NeoProgrammer`、`WinHex`、`PuTTY`、`ESP32 Flash Download Tool`
+- 每个入口显示「需自行准备 / 已就绪」：放到 `data/thirdparty/<目录>/` 对应 exe 后点「重新扫描」即可「启动」；有官方下载页的提供「下载」按钮，目录内附 `README.txt` 说明
+- 瑞芯微 Loader 模式分区/分区表备份仍可用内置 RK 工作台；`rkDumper` 作为外部补充
+
+### 暂未内置（后续批次）
+- 国科 / 中兴：目前没有稳定通用的 USB 线刷方案，通常走 TTL；已提供 PuTTY 串口入口
+- MStar：只提供 `MStarBinTool-GUI` 外部入口，未内置解包/打包实现
+- ADB IP 段扫描、ADB 通用分区备份、NeoProgrammer/WinHex/ESP32 的一键流程尚未内置，仅提供外部入口
+
 ## v0.8.3
 
 - 修复 **刷机台分区列表点击后弹回顶部、双击无法选择镜像**：

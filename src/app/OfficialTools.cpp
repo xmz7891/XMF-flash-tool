@@ -62,6 +62,59 @@ QVector<OfficialTools::ToolDef> OfficialTools::definitions() const
          QStringLiteral("高通官方 Firehose 分区读写工具（命令行，供内部流水线调用）"),
          QStringLiteral("terminal"), QStringLiteral("thirdparty/miflash/fh_loader.exe"),
          QStringLiteral("thirdparty/miflash"), QStringLiteral("cli")},
+        // ---- optional vendor tools (not bundled; user supplies the exe) ------
+        {QStringLiteral("rkdevinfo"), QStringLiteral("RKDevInfoWriteTool / SN_Write_Tool"),
+         QStringLiteral("瑞芯微序列号 / SN 写入工具。需自行下载，放到 thirdparty/rockchip/ 后点“重新扫描”"),
+         QStringLiteral("key-round"), QStringLiteral("thirdparty/rockchip/RKDevInfoWriteTool.exe"),
+         QStringLiteral("thirdparty/rockchip"), QStringLiteral("gui"), true,
+         QStringLiteral("https://www.rock-chips.com/")},
+        {QStringLiteral("rksddtool"), QStringLiteral("SDDiskTool"),
+         QStringLiteral("瑞芯微制作 SD 卡启动 / 卡刷镜像工具。需自行下载，放到 thirdparty/rockchip/"),
+         QStringLiteral("hard-drive"), QStringLiteral("thirdparty/rockchip/SDDiskTool.exe"),
+         QStringLiteral("thirdparty/rockchip"), QStringLiteral("gui"), true,
+         QStringLiteral("https://www.rock-chips.com/")},
+        {QStringLiteral("rkddr"), QStringLiteral("DDR_UserTool"),
+         QStringLiteral("瑞芯微 DDR 压力 / 稳定性测试工具。需自行下载，放到 thirdparty/rockchip/"),
+         QStringLiteral("activity"), QStringLiteral("thirdparty/rockchip/DDR_UserTool.exe"),
+         QStringLiteral("thirdparty/rockchip"), QStringLiteral("gui"), true,
+         QStringLiteral("https://www.rock-chips.com/")},
+        {QStringLiteral("rkdumper"), QStringLiteral("rkDumper"),
+         QStringLiteral("瑞芯微 Loader 模式固件 / 分区备份工具；也可用内置 RK 工作台按分区表备份"),
+         QStringLiteral("download"), QStringLiteral("thirdparty/rockchip/rkDumper.exe"),
+         QStringLiteral("thirdparty/rockchip"), QStringLiteral("gui"), true, QString()},
+        {QStringLiteral("balenaetcher"), QStringLiteral("balenaEtcher"),
+         QStringLiteral("开源 SD / U 盘写盘工具，常用于瑞芯微 Armbian 卡刷 / 卡启镜像"),
+         QStringLiteral("disc-3"), QStringLiteral("thirdparty/oss/balenaEtcher/balenaEtcher.exe"),
+         QStringLiteral("thirdparty/oss/balenaEtcher"), QStringLiteral("gui"), true,
+         QStringLiteral("https://etcher.balena.io/")},
+        {QStringLiteral("hitool"), QStringLiteral("海思 HiTool"),
+         QStringLiteral("华为海思机顶盒 / 芯片线刷、分区读写与制作烧录包工具。需自行下载，放到 thirdparty/hisilicon/"),
+         QStringLiteral("cpu"), QStringLiteral("thirdparty/hisilicon/HiTool.exe"),
+         QStringLiteral("thirdparty/hisilicon"), QStringLiteral("gui"), true,
+         QStringLiteral("https://www.hisilicon.com/")},
+        {QStringLiteral("mstarbin"), QStringLiteral("MStarBinTool-GUI"),
+         QStringLiteral("晨星 MStar 固件解包 / 打包 / 修改工具（官方工具生态；需自行准备）"),
+         QStringLiteral("package"), QStringLiteral("thirdparty/mstar/MStarBinTool-GUI.exe"),
+         QStringLiteral("thirdparty/mstar"), QStringLiteral("gui"), true, QString()},
+        {QStringLiteral("neoprogrammer"), QStringLiteral("NeoProgrammer"),
+         QStringLiteral("SPI / 8 脚 BIOS、路由器、摄像头闪存读写工具（外部工具，非内置）"),
+         QStringLiteral("microchip"), QStringLiteral("thirdparty/flash/NeoProgrammer.exe"),
+         QStringLiteral("thirdparty/flash"), QStringLiteral("gui"), true, QString()},
+        {QStringLiteral("winhex"), QStringLiteral("WinHex"),
+         QStringLiteral("十六进制编辑器，用于修改 BIOS / 路由器 / 摄像头 bin 镜像（商业软件，自行准备）"),
+         QStringLiteral("file-pen"), QStringLiteral("thirdparty/flash/WinHex.exe"),
+         QStringLiteral("thirdparty/flash"), QStringLiteral("gui"), true,
+         QStringLiteral("https://www.x-ways.net/winhex/")},
+        {QStringLiteral("putty"), QStringLiteral("PuTTY 串口跑码"),
+         QStringLiteral("串口 / TTL 跑码与登录工具，适用于国科、中兴、海思等 TTL 刷机场景"),
+         QStringLiteral("terminal"), QStringLiteral("thirdparty/serial/putty.exe"),
+         QStringLiteral("thirdparty/serial"), QStringLiteral("gui"), true,
+         QStringLiteral("https://www.putty.org/")},
+        {QStringLiteral("esp32flash"), QStringLiteral("ESP32 Flash Download Tool"),
+         QStringLiteral("乐鑫 ESP32 / ESP8266 串口烧录工具（需自行准备）"),
+         QStringLiteral("cpu"), QStringLiteral("thirdparty/esp32/flash_download_tool.exe"),
+         QStringLiteral("thirdparty/esp32"), QStringLiteral("gui"), true,
+         QStringLiteral("https://www.espressif.com/en/support/download/other-tools")},
     };
 }
 
@@ -82,6 +135,8 @@ void OfficialTools::refresh()
         map.insert(QStringLiteral("path"), QDir::toNativeSeparators(exe));
         map.insert(QStringLiteral("dir"), QDir::toNativeSeparators(dir));
         map.insert(QStringLiteral("available"), exeInfo.exists());
+        map.insert(QStringLiteral("external"), def.external);
+        map.insert(QStringLiteral("url"), def.url);
         tools.append(map);
     }
     // ---- open-source helper tools bundled under thirdparty/oss ------------

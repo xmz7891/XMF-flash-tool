@@ -9,7 +9,7 @@
 高通 9008 / 联发科 / 紫光展锐 / 瑞芯微 / 全志 / 晶晨  
 Fastboot · Recovery · EDL · Root · 镜像处理 · 固件资源
 
-[![Release](https://img.shields.io/badge/release-v0.8.3-e8a33d?style=flat-square)](https://github.com/xmz7891/XMF-flash-tool/releases/latest)
+[![Release](https://img.shields.io/badge/release-v0.8.4-e8a33d?style=flat-square)](https://github.com/xmz7891/XMF-flash-tool/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%2F%2011%20x64%20%7C%20Linux%20experimental-4a443b?style=flat-square)]()
 [![Qt](https://img.shields.io/badge/Qt-6.8.3-41cd52?style=flat-square)](https://www.qt.io/)
 [![C++](https://img.shields.io/badge/C%2B%2B-20-00599c?style=flat-square)]()
@@ -25,6 +25,14 @@ Fastboot · Recovery · EDL · Root · 镜像处理 · 固件资源
 ![XMF Flash Tool](docs/screenshots/page0-0.8.png)
 
 ---
+
+## 0.8.4 更新
+
+- 修复所有「浏览 / 选择」打不开 Windows 文件夹：改用 C++ 原生 `IFileOpenDialog`，绑定当前窗口
+- 工具库新增「晶晨 Amlogic」分类（7 个工具）；AML 烧录 SoC 选择改为「代号 — 型号」
+- 新增晶晨三码读取/修改（ADB unifykeys：STBID / MAC / SN）与 Amlogic 分区备份（update.exe mread）
+- 官方工具页新增外部工具入口：瑞芯微 RKDevInfoWriteTool/SN_Write_Tool、SDDiskTool、DDR_UserTool、rkDumper；海思 HiTool；balenaEtcher、MStarBinTool-GUI、NeoProgrammer、WinHex、PuTTY、ESP32 烧录工具（需自行下载放到 `data/thirdparty/`，不随包分发）
+- 国科 / 中兴暂无稳定 USB 线刷方案，建议 TTL；ADB 扫描/备份、MStar 内置解包等列入后续
 
 ## 0.8.3 更新
 
@@ -165,8 +173,8 @@ Fastboot · Recovery · EDL · Root · 镜像处理 · 固件资源
 
 | 文件 | 说明 |
 | --- | --- |
-| `XMF-Flash-Tool-Setup-0.8.3.exe` | 安装包，按当前用户安装 |
-| `XMF-Flash-Tool-v0.8.3-full.zip` | 完整便携版，含随包可再分发驱动、adb/fastboot、官方工具、引导包 |
+| `XMF-Flash-Tool-Setup-0.8.4.exe` | 安装包，按当前用户安装 |
+| `XMF-Flash-Tool-v0.8.4-full.zip` | 完整便携版，含随包可再分发驱动、adb/fastboot、官方工具、引导包 |
 
 > full 包含随包提供的 Google / NVIDIA / Qualcomm 驱动和官方工具；MTK / 展锐 / 瑞芯微 / 全志驱动及 UsbDk 需按厂商或 MTKClient 文档自行安装。  
 > 内置 platform-tools 已替换为完整 Google Platform Tools（含 adb、fastboot、etc1tool、mke2fs 等）。  

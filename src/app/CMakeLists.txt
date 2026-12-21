@@ -24,7 +24,7 @@ target_link_libraries(XMF PRIVATE
 )
 target_compile_definitions(XMF PRIVATE XMF_VERSION="${PROJECT_VERSION}")
 if(WIN32)
-    target_link_libraries(XMF PRIVATE dwmapi user32 shell32 shlwapi)
+    target_link_libraries(XMF PRIVATE dwmapi user32 shell32 shlwapi ole32 uuid)
     # Executable / taskbar icon (explorer.exe reads this from the PE resources).
     target_sources(XMF PRIVATE ${PROJECT_SOURCE_DIR}/resources/xmf.rc)
     target_include_directories(XMF PRIVATE ${PROJECT_SOURCE_DIR}/resources)

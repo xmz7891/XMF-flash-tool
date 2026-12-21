@@ -40,6 +40,8 @@ private:
         QString relativeExe;
         QString relativeDir;
         QString kind;  // "gui" | "cli"
+        bool external = false;  // not bundled; user supplies the vendor tool
+        QString url;
     };
     QVector<ToolDef> definitions() const;
     QVariantList m_tools;

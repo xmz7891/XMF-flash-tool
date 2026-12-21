@@ -2091,6 +2091,145 @@ void registerBatchToolSet()
 
 }
 
+// ---------------------------------------------------------------------------
+// Amlogic 三码（unifykeys：usid=STBID / mac / deviceid=SN）
+// ---------------------------------------------------------------------------
+QString amlValueOption(const QVariantMap& options, const char* key)
+{
+    return options.value(QString::fromLatin1(key)).toString().trimmed();
+}
+
+AdbResult amlShellRoot(const QString& serial, const QString& command)
+{
+    AdbResult result = AdbClient::shell(serial, command, 15000);
+    const bool denied = !result.ok
+                        || result.output.contains(QStringLiteral("Permission denied"), Qt::CaseInsensitive)
+                        || result.output.contains(QStringLiteral("can't create"), Qt::CaseInsensitive)
+                        || result.output.contains(QStringLiteral("Read-only file system"), Qt::CaseInsensitive);
+    if (!denied)
+        return result;
+    QString escaped = command;
+    escaped.replace(QLatin1Char('"'), QStringLiteral("\\\""));
+    AdbResult su = AdbClient::shell(serial, QStringLiteral("su -c \"%1\"").arg(escaped), 15000);
+    if (su.ok || !su.output.trimmed().isEmpty())
+        return su;
+    return result;
+}
+
+void amlogicThreeCodeRead(TaskContext& ctx, const QVariantMap& options)
+{
+    const QString serial = requireAdbSerial(options);
+    ctx.info(QStringLiteral("读取 %1 的 /sys/class/unifykeys（三码）…").arg(serial));
+    const QStringList keys = {QStringLiteral("usid"), QStringLiteral("mac"),
+                              QStringLiteral("deviceid")};
+    QStringList found;
+    for (const QString& key : keys) {
+        const QString cmd = QStringLiteral("cd /sys/class/unifykeys 2>/dev/null && echo %1 > name && cat read").arg(key);
+        const AdbResult result = amlShellRoot(serial, cmd);
+        QString value = result.output.trimmed();
+        value.replace(QLatin1Char('\r'), QString());
+        value.replace(QLatin1Char('\n'), QLatin1Char(' '));
+        if (value.isEmpty())
+            value = result.error.trimmed().isEmpty() ? QStringLiteral("（读取为空）") : result.error.trimmed();
+        const QString label = key == QLatin1String("usid") ? QStringLiteral("STBID (usid)")
+                              : key == QLatin1String("deviceid") ? QStringLiteral("SN (deviceid)")
+                                                                  : QStringLiteral("MAC");
+        ctx.info(QStringLiteral("%1 = %2").arg(label, value));
+        found << key + QLatin1Char('=') + value;
+        if (value.contains(QStringLiteral("No such file")) || value.contains(QStringLiteral("not found")))
+            ctx.warn(QStringLiteral("设备没有 unifykeys 接口；请确认固件带三码分区并已 root"));
+    }
+    if (found.isEmpty())
+        fail(QStringLiteral("没有读到三码，请确认设备已 root 且固件支持 /sys/class/unifykeys"));
+    ctx.ok(QStringLiteral("三码读取完成（usid=STBID，deviceid=SN，mac=有线 MAC）"));
+}
+
+void amlogicThreeCodeWrite(TaskContext& ctx, const QVariantMap& options)
+{
+    const QString serial = requireAdbSerial(options);
+    if (!options.value(QStringLiteral("confirm")).toBool())
+        fail(QStringLiteral("三码写入会修改设备标识，请勾选“确认写入”后再执行"));
+    const QString usid = amlValueOption(options, "usid");
+    const QString mac = amlValueOption(options, "mac");
+    const QString deviceid = amlValueOption(options, "deviceid");
+    if (usid.isEmpty() && mac.isEmpty() && deviceid.isEmpty())
+        fail(QStringLiteral("至少填写 usid(STBID) / mac / deviceid(SN) 中的一项"));
+    const QRegularExpression safe(QStringLiteral("^[A-Za-z0-9._:-]{1,64}$"));
+    const QRegularExpression macRe(QStringLiteral("^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$"));
+    if (!usid.isEmpty() && !safe.match(usid).hasMatch())
+        fail(QStringLiteral("usid/STBID 只能包含字母、数字和 . _ : -，最长 64 位"));
+    if (!deviceid.isEmpty() && !safe.match(deviceid).hasMatch())
+        fail(QStringLiteral("deviceid/SN 只能包含字母、数字和 . _ : -，最长 64 位"));
+    if (!mac.isEmpty() && !macRe.match(mac).hasMatch())
+        fail(QStringLiteral("MAC 格式应为 AA:BB:CC:DD:EE:FF"));
+    QString cmd = QStringLiteral("cd /sys/class/unifykeys 2>/dev/null && echo 1 > attach && echo 0 > lock");
+    const auto addKey = [&cmd](const QString& key, const QString& value) {
+        if (!value.isEmpty())
+            cmd += QStringLiteral(" && echo %1 > name && echo '%2' > write").arg(key, value);
+    };
+    addKey(QStringLiteral("usid"), usid);
+    addKey(QStringLiteral("mac"), mac);
+    addKey(QStringLiteral("deviceid"), deviceid);
+    cmd += QStringLiteral(" && echo 1 > lock");
+    ctx.info(QStringLiteral("写入三码：%1%2%3").arg(usid.isEmpty() ? QString() : QStringLiteral("usid "),
+                                                mac.isEmpty() ? QString() : QStringLiteral("mac "),
+                                                deviceid.isEmpty() ? QString() : QStringLiteral("deviceid ")));
+    const AdbResult result = amlShellRoot(serial, cmd);
+    const QString output = result.output.trimmed();
+    if (!output.isEmpty())
+        ctx.info(output);
+    if (!result.ok || output.contains(QStringLiteral("Permission denied"), Qt::CaseInsensitive)
+        || output.contains(QStringLiteral("Read-only file system"), Qt::CaseInsensitive)
+        || output.contains(QStringLiteral("not found"), Qt::CaseInsensitive)) {
+        fail(QStringLiteral("三码写入失败：设备可能未 root、没有 unifykeys、或锁未解锁。%1")
+                 .arg(result.error.trimmed()));
+    }
+    // Read back so the operator can confirm immediately.
+    for (const auto& pair : {qMakePair(QStringLiteral("usid"), usid), qMakePair(QStringLiteral("mac"), mac),
+                             qMakePair(QStringLiteral("deviceid"), deviceid)}) {
+        if (pair.second.isEmpty())
+            continue;
+        const AdbResult read = amlShellRoot(
+            serial, QStringLiteral("cd /sys/class/unifykeys 2>/dev/null && echo %1 > name && cat read").arg(pair.first));
+        ctx.info(QStringLiteral("回读 %1 = %2").arg(pair.first, read.output.trimmed()));
+    }
+    ctx.warn(QStringLiteral("三码写入后请重启设备；STBID 通常与 MAC 后 12 位对应，请按盒子标签填写"));
+    ctx.ok(QStringLiteral("三码写入命令已执行；请重启后在系统/ADB 中核对"));
+}
+
+void registerAmlogicTools()
+{
+    ToolSpec spec;
+    spec.category = QStringLiteral("amlogic");
+    spec.group = QStringLiteral("threecode");
+    spec.icon = QStringLiteral("key-round");
+
+    spec.id = QStringLiteral("amlogic.threecode.read");
+    spec.name = QStringLiteral("晶晨三码读取（ADB）");
+    spec.desc = QStringLiteral("读取 Amlogic 盒子 /sys/class/unifykeys 中的 usid(STBID)、mac、deviceid(SN)；需 ADB 或 root");
+    spec.keywords = {QStringLiteral("amlogic"), QStringLiteral("三码"), QStringLiteral("sn"), QStringLiteral("mac"), QStringLiteral("stbid")};
+    spec.fields = {fields::text(QStringLiteral("serial"), QStringLiteral("序列号（可选）"), QString(),
+                                QStringLiteral("多设备时填写"), QString(), false)};
+    addTool(spec, amlogicThreeCodeRead);
+
+    spec.id = QStringLiteral("amlogic.threecode.write");
+    spec.name = QStringLiteral("晶晨三码修改（ADB）");
+    spec.desc = QStringLiteral("通过 unifykeys 修改 usid(STBID) / mac / deviceid(SN)；需 root、固件带三码分区；有风险");
+    spec.keywords = {QStringLiteral("amlogic"), QStringLiteral("三码"), QStringLiteral("修改"), QStringLiteral("mac"), QStringLiteral("stbid")};
+    spec.fields = {
+        fields::text(QStringLiteral("serial"), QStringLiteral("序列号（可选）"), QString(),
+                     QStringLiteral("多设备时填写"), QString(), false),
+        fields::text(QStringLiteral("usid"), QStringLiteral("STBID / usid"), QString(),
+                     QStringLiteral("如 1234567890ABCDEF"), QStringLiteral("留空表示不改"), false),
+        fields::text(QStringLiteral("mac"), QStringLiteral("MAC"), QString(),
+                     QStringLiteral("AA:BB:CC:DD:EE:FF"), QStringLiteral("留空表示不改"), false),
+        fields::text(QStringLiteral("deviceid"), QStringLiteral("SN / deviceid"), QString(),
+                     QStringLiteral("设备序列号"), QStringLiteral("留空表示不改"), false),
+        fields::boolean(QStringLiteral("confirm"), QStringLiteral("确认写入（会修改设备标识）"), false),
+    };
+    addTool(spec, amlogicThreeCodeWrite);
+}
+
 } // namespace
 
 void registerDeviceTools()
@@ -2100,6 +2239,7 @@ void registerDeviceTools()
     registerFastbootToolSet();
     registerPortToolSet();
     registerBatchToolSet();
+    registerAmlogicTools();
 }
 
 } // namespace gf
