@@ -32,7 +32,10 @@ Fastboot · Recovery · EDL · Root · 镜像处理 · 固件资源
 - 工具库新增「晶晨 Amlogic」分类（7 个工具）；AML 烧录 SoC 选择改为「代号 — 型号」
 - 新增晶晨三码读取/修改（ADB unifykeys：STBID / MAC / SN）与 Amlogic 分区备份（update.exe mread）
 - 官方工具页新增外部工具入口：瑞芯微 RKDevInfoWriteTool/SN_Write_Tool、SDDiskTool、DDR_UserTool、rkDumper；海思 HiTool；balenaEtcher、MStarBinTool-GUI、NeoProgrammer、WinHex、PuTTY、ESP32 烧录工具（需自行下载放到 `data/thirdparty/`，不随包分发）
-- 国科 / 中兴暂无稳定 USB 线刷方案，建议 TTL；ADB 扫描/备份、MStar 内置解包等列入后续
+- 工具库新增「晨星 MStar」：固件解析、bin 解包、bin 打包（脚本 + 数据块重建，不含签名/CRC）
+- ADB 新增 IP 段扫描（5555 端口）与通用分区备份（root、by-name、dd + pull）
+- 工具库新增「闪存 / BIOS / ESP32」：Hex 查看/修改（WinHex 轻量替代）、ESP32 整包合并
+- 国科 / 中兴暂无稳定 USB 线刷方案，建议 TTL；NeoProgrammer 硬件读写、ESP32 串口烧录仍用外部工具
 
 ## 0.8.3 更新
 

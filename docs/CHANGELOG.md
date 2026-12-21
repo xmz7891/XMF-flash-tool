@@ -18,10 +18,25 @@
 - 每个入口显示「需自行准备 / 已就绪」：放到 `data/thirdparty/<目录>/` 对应 exe 后点「重新扫描」即可「启动」；有官方下载页的提供「下载」按钮，目录内附 `README.txt` 说明
 - 瑞芯微 Loader 模式分区/分区表备份仍可用内置 RK 工作台；`rkDumper` 作为外部补充
 
-### 暂未内置（后续批次）
+### 晨星 MStar（本版新增内置）
+- 工具库新增「晨星 MStar」分类：
+  - **MStar 固件解析**：读取 16 KiB 头部脚本，列出 `mmc write.p / write.boot / unlzo / sparse_write` 等数据块
+  - **MStar bin 解包**：按脚本偏移导出分区 `img`（`unlzo` 用内置 lzop 解压；`sparse_write` 分块保留；保存 `~header_script.sh`）
+  - **MStar bin 打包**：用原始 `.bin` 布局模板 + 解包目录里修改后的 `img` 重建固件；自动重排偏移、改写 `filepartload`/`mmc` 参数，`unlzo` 分区用内置 lzop 重新压缩
+- 说明：只重建脚本偏移与数据块，**不实现签名/CRC 算法**；`sparse_write` 需保持 sparse 分块格式；`unlzo.continue` 分块单独保存与重新压缩；脚本超过 16 KiB 会报错。用合成 MStar 脚本 bin 验证了解包、改 `boot.img` 尺寸后重打包、偏移和大小改写；未用真实 `MstarUpgrade.bin` 验证
+
+### ADB IP 扫描 / 通用分区备份（本版新增内置）
+- **ADB IP 段扫描**：`adb.scan`，并行扫描 `192.168.x.1-254` 的 5555（可改端口），列出候选 IP:端口；本机 127.0.0.1:5037 实测能扫到；扫描只探测端口，不自动连接
+- **ADB 通用分区备份**：`adb.backup.partitions`，自动枚举 `/dev/block/by-name`（也可自定义 `boot,system,vendor`），逐分区 `su` + `dd` 到 `/data/local/tmp` 再 `adb pull` 到电脑；默认跳过 `userdata/cache/metadata`，可勾选包含；需要 root；未在真机上执行完整备份
+
+### 闪存 / BIOS / ESP32（本版新增内置）
+- **Hex 查看 / Hex 修改**（WinHex 常用能力替代）：按偏移查看 bin/BIOS/路由器/摄像头固件的十六进制 + ASCII；按偏移替换字节，不改文件大小；原地修改自动备份 `.bak`，也可输出新文件
+- **ESP32 固件合并（整包）**：bootloader + 分区表 + app 合并为整包（ESP32/S2 bootloader @0x1000，S3/C3 @0x0，分区表 0x8000，app 0x10000，空余填 0xFF）
+- 仍为外部工具：**NeoProgrammer**（CH341A 等硬件编程器读写，需要硬件协议，本版未内置）、**ESP32 串口烧录**（用 ESP32 Flash Download Tool / esptool，本版只内置整包合并）
+
+### 暂未内置
 - 国科 / 中兴：目前没有稳定通用的 USB 线刷方案，通常走 TTL；已提供 PuTTY 串口入口
-- MStar：只提供 `MStarBinTool-GUI` 外部入口，未内置解包/打包实现
-- ADB IP 段扫描、ADB 通用分区备份、NeoProgrammer/WinHex/ESP32 的一键流程尚未内置，仅提供外部入口
+- NeoProgrammer 的硬件编程器读写、ESP32 串口下载、WinHex 的完整磁盘编辑未内置（已提供外部入口或轻量替代）
 
 ## v0.8.3
 

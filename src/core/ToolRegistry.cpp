@@ -70,6 +70,8 @@ QVariantList ToolRegistry::categories() const
         {"rk", "瑞芯微 RK", "box", "#57C7A3"},
         {"aw", "全志 A 系列", "sun", "#B98CFF"},
         {"amlogic", "晶晨 Amlogic", "tv", "#57C7A3"},
+        {"mstar", "晨星 MStar", "monitor", "#F2A93B"},
+        {"flash", "闪存 / BIOS / ESP32", "microchip", "#F472B6"},
         {"samsung", "三星 Samsung", "tablet", "#4DD0E1"},
         {"root", "Root / KSU / 面具", "key-round", "#34D399"},
         {"unlock", "账号锁 / 清除", "lock-keyhole", "#FB7185"},

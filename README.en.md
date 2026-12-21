@@ -32,7 +32,10 @@ Fastboot · Recovery · EDL · Root · Image tooling · Firmware resources
 - Tool library now has an 晶晨 Amlogic category (7 tools); AML SoC picker shows codename + model name
 - Added Amlogic three-code read/write over ADB unifykeys (STBID / MAC / SN) and Amlogic partition backup via `update.exe mread`
 - Official Tools page adds external vendor entries: RKDevInfoWriteTool/SN_Write_Tool, SDDiskTool, DDR_UserTool, rkDumper, HiTool, balenaEtcher, MStarBinTool-GUI, NeoProgrammer, WinHex, PuTTY, ESP32 flash tool (user-supplied under `data/thirdparty/`)
-- Goke/ZTE have no stable generic USB flasher yet (TTL only); ADB scan/backup and native MStar unpacking are queued for a later release
+- New 晨星 MStar category: firmware info, bin unpack and bin pack (script + data blocks rebuilt; no signature/CRC handling)
+- New ADB subnet scan (port 5555) and generic partition backup (root, by-name, dd + pull)
+- New 闪存 / BIOS / ESP32 category: hex inspect/patch (lightweight WinHex alternative) and ESP32 merged-image builder
+- Goke/ZTE have no stable generic USB flasher yet (TTL only); NeoProgrammer hardware read/write and ESP32 serial download remain external tools
 
 ## What's new in 0.8.3
 

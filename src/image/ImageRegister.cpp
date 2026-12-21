@@ -6,6 +6,7 @@ namespace gf {
 void registerImageFirmwareTools();
 void registerImageConvertTools();
 void registerMbnTools();
+void registerMStarTools();
 
 // Image/firmware tools are registered here by the image-core teammate.
 // Implement them in separate translation units inside src/image/ and call
@@ -15,6 +16,7 @@ void registerImageTools()
     registerImageFirmwareTools();
     registerImageConvertTools();
     registerMbnTools();
+    registerMStarTools();
 }
 
 } // namespace gf

@@ -2197,6 +2197,98 @@ void amlogicThreeCodeWrite(TaskContext& ctx, const QVariantMap& options)
     ctx.ok(QStringLiteral("三码写入命令已执行；请重启后在系统/ADB 中核对"));
 }
 
+void adbBackupPartitions(TaskContext& ctx, const QVariantMap& options)
+{
+    const QString serial = requireAdbSerial(options);
+    const QString outDir = textOption(options, "output");
+    if (outDir.isEmpty())
+        fail(QStringLiteral("请选择备份输出目录"));
+    if (!QDir().mkpath(outDir))
+        fail(QStringLiteral("无法创建输出目录：") + outDir);
+    QString spec = textOption(options, "partitions");
+    if (spec.isEmpty())
+        spec = QStringLiteral("all");
+    const bool includeUserdata = options.value(QStringLiteral("include_userdata")).toBool();
+
+    QStringList parts;
+    if (spec.compare(QLatin1String("all"), Qt::CaseInsensitive) == 0) {
+        // Enumerate by-name; prefer root, fall back to plain shell.
+        AdbResult ls = amlShellRoot(serial, QStringLiteral("ls /dev/block/by-name 2>/dev/null"));
+        QString text = ls.output.trimmed();
+        if (text.isEmpty()) {
+            ls = amlShellRoot(serial, QStringLiteral("ls /dev/block/platform/*/by-name 2>/dev/null"));
+            text = ls.output.trimmed();
+        }
+        const QStringList tokens = text.split(QRegularExpression(QStringLiteral("\\s+")), Qt::SkipEmptyParts);
+        static const QRegularExpression valid(QStringLiteral("^[A-Za-z0-9_.-]+$"));
+        for (const QString& token : tokens) {
+            const QString name = token.section(QLatin1Char('/'), -1);
+            if (!valid.match(name).hasMatch())
+                continue;
+            if (!includeUserdata && (name == QLatin1String("userdata") || name == QLatin1String("cache")
+                                     || name == QLatin1String("metadata")))
+                continue;
+            if (!parts.contains(name))
+                parts.append(name);
+        }
+        if (parts.isEmpty())
+            fail(QStringLiteral("无法枚举分区表：请确认设备已 root，且存在 /dev/block/by-name；也可以改用“自定义”填写 boot,system,vendor"));
+    } else {
+        const QStringList tokens = spec.split(QRegularExpression(QStringLiteral("[,;\\s]+")), Qt::SkipEmptyParts);
+        static const QRegularExpression valid(QStringLiteral("^[A-Za-z0-9_.-]+$"));
+        for (const QString& token : tokens) {
+            if (!valid.match(token).hasMatch())
+                fail(QStringLiteral("非法分区名：") + token);
+            parts.append(token);
+        }
+    }
+
+    ctx.info(QStringLiteral("准备备份 %1 个分区到 %2（需要 root；大分区会先写入设备 /data/local/tmp 再 pull）")
+                 .arg(parts.size()).arg(QDir::toNativeSeparators(outDir)));
+    int okCount = 0;
+    int failed = 0;
+    int index = 0;
+    for (const QString& part : parts) {
+        ctx.checkCanceled();
+        ctx.setProgress(int(100.0 * index / parts.size()));
+        ++index;
+        const QString remote = QStringLiteral("/data/local/tmp/xmf_backup_%1.img").arg(part);
+        const QString local = QDir(outDir).filePath(part + QStringLiteral(".img"));
+        // Remove stale local file so a failed pull cannot leave an old image looking fresh.
+        QFile::remove(local);
+        const QString dd = QStringLiteral("dd if=/dev/block/by-name/%1 of=%2 bs=4M 2>&1").arg(part, remote);
+        const AdbResult dump = amlShellRoot(serial, dd);
+        const QString dumpOut = (dump.output + QLatin1Char(' ') + dump.error).trimmed();
+        if (!dump.ok || dumpOut.contains(QStringLiteral("No such file"), Qt::CaseInsensitive)
+            || dumpOut.contains(QStringLiteral("Permission denied"), Qt::CaseInsensitive)
+            || dumpOut.contains(QStringLiteral("Read-only file system"), Qt::CaseInsensitive)) {
+            ctx.warn(QStringLiteral("%1 备份失败：%2").arg(part, dumpOut.left(240)));
+            amlShellRoot(serial, QStringLiteral("rm -f ") + remote);
+            ++failed;
+            continue;
+        }
+        const AdbResult pull = AdbClient::pull(serial, remote, local, 600000);
+        amlShellRoot(serial, QStringLiteral("rm -f ") + remote);
+        const QFileInfo info(local);
+        if (!pull.ok || !info.exists() || info.size() <= 0) {
+            ctx.warn(QStringLiteral("%1 拉取失败：%2").arg(part, (pull.error + QLatin1Char(' ') + pull.output).trimmed().left(240)));
+            ++failed;
+            continue;
+        }
+        ++okCount;
+        ctx.info(QStringLiteral("%1.img  %2 MiB  →  %3")
+                     .arg(part)
+                     .arg(QString::number(info.size() / 1024.0 / 1024.0, 'f', 2))
+                     .arg(QDir::toNativeSeparators(local)));
+    }
+    ctx.setProgress(100);
+    if (okCount == 0)
+        fail(QStringLiteral("没有备份出任何分区（%1 个失败）。请确认设备已 root、分区名正确、/data/local/tmp 有足够空间")
+                 .arg(failed));
+    ctx.ok(QStringLiteral("ADB 分区备份完成：%1 个成功，%2 个失败；输出目录：%3")
+               .arg(okCount).arg(failed).arg(QDir::toNativeSeparators(outDir)));
+}
+
 void registerAmlogicTools()
 {
     ToolSpec spec;
@@ -2228,6 +2320,26 @@ void registerAmlogicTools()
         fields::boolean(QStringLiteral("confirm"), QStringLiteral("确认写入（会修改设备标识）"), false),
     };
     addTool(spec, amlogicThreeCodeWrite);
+
+    spec = ToolSpec{};
+    spec.category = QStringLiteral("adb");
+    spec.group = QStringLiteral("backup");
+    spec.icon = QStringLiteral("download");
+    spec.id = QStringLiteral("adb.backup.partitions");
+    spec.name = QStringLiteral("ADB 通用分区备份");
+    spec.desc = QStringLiteral("自动枚举 /dev/block/by-name，按分区 dd 到设备临时目录再 pull 到电脑；需 root，任意芯片通用");
+    spec.keywords = {QStringLiteral("adb"), QStringLiteral("备份"), QStringLiteral("分区"), QStringLiteral("backup"), QStringLiteral("dd")};
+    spec.fields = {
+        fields::text(QStringLiteral("serial"), QStringLiteral("序列号（可选）"), QString(),
+                     QStringLiteral("多设备时填写"), QString(), false),
+        fields::text(QStringLiteral("partitions"), QStringLiteral("分区"), QStringLiteral("all"),
+                     QStringLiteral("all 或 boot,system,vendor"),
+                     QStringLiteral("all=自动枚举；默认跳过 userdata/cache/metadata"), false),
+        fields::boolean(QStringLiteral("include_userdata"), QStringLiteral("包含 userdata/cache/metadata（很大）"), false),
+        fields::dir(QStringLiteral("output"), QStringLiteral("备份输出目录")),
+    };
+    spec.order = 60;
+    addTool(spec, adbBackupPartitions);
 }
 
 } // namespace
